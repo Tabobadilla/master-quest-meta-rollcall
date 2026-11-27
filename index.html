@@ -613,7 +613,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 <section id="metaWorkflowCard" class="card hidden">
 <h2 style="margin:0 0 8px">Meta Tracker</h2><p class="muted">Create your tournament, track decks by table, then upload final standings.</p>
 <div class="row"><button class="btn alt" type="button" id="metaStepCreate">1. Create Tournament</button><button class="btn alt" type="button" id="metaStepRound">2. Round 1 &amp; Decks</button><button class="btn alt" type="button" id="metaStepFinal">3. Final Standings</button></div>
-<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><h3>Deck assignments by table</h3><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaFinalPreview" class="btn alt">Preview Standings</button><button id="metaFinalApply" class="btn" disabled>Complete Tournament</button></div><div id="metaFinalMessage" role="status"></div><div id="metaFinalRows"></div></div><div class="muted" style="margin-top:10px">Meta Tracker — internal table assignments and final placements.</div>
+<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><div class="tdf-import-card"><h3>Add Player Manually</h3><p class="muted">No TDF required. Add players by name and optionally assign an internal table.</p><div class="row"><div class="field"><label for="metaManualName">Player Name</label><input id="metaManualName" autocomplete="off" placeholder="Full name"></div><div class="field"><label for="metaManualTable">Table Number (optional)</label><input id="metaManualTable" type="number" min="1" step="1" placeholder="Unassigned"></div></div><button id="metaManualAdd" type="button" class="btn full">Add Player</button><div id="metaManualStatus" role="status"></div></div><h3>Deck assignments by table</h3><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaFinalPreview" class="btn alt">Preview Standings</button><button id="metaFinalApply" class="btn" disabled>Complete Tournament</button></div><div id="metaFinalMessage" role="status"></div><div id="metaFinalRows"></div></div><div class="muted" style="margin-top:10px">Meta Tracker — internal table assignments and final placements.</div>
 </section>
 <section id="entryTab" class="card">
         <div class="head"><div><h3 style="margin:0">Add Player</h3><div class="muted">Only the player name is required. Deck can be added later with Edit.</div></div><span id="playerCount" class="pill">0 Players</span></div>
@@ -1187,6 +1187,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const target=$('metaDeckTables');
       if(!target||!['owner','professor'].includes(currentRole))return;
       const tournamentId=currentTournament?.id;
+      if(currentTournament?.workspace_mode!=='meta'){target.innerHTML='';$('metaDeckProgress').textContent='Select a Meta Tracker tournament.';return;}
       const groups=new Map();for(const e of entries){if(e.meta_table_number){const a=groups.get(e.meta_table_number)||[];a.push(e.player_name);groups.set(e.meta_table_number,a);}}
       const pairs=Array.from(groups,([table_number,names])=>({table_number,player1_name:names[0],player2_name:names[1]})).sort((a,b)=>(a.table_number||999999)-(b.table_number||999999));
       const assigned=new Set();
@@ -1201,7 +1202,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       let html=pairs.map(p=>'<div class="tdf-import-card"><h3>Table '+esc(p.table_number||'BYE')+'</h3>'+player(p.player1_name)+player(p.player2_name)+'</div>').join('');
       const remaining=entries.filter(e=>!assigned.has(e.id));
       if(remaining.length)html+='<div class="tdf-import-card"><h3>Players without assigned tables</h3>'+remaining.map(e=>player(e.player_name)).join('')+'</div>';
-      target.innerHTML=html||'<div class="muted">Import Round 1 to begin assigning decks.</div>';
+      target.innerHTML=html||'<div class="muted">Import Round 1 or add players manually to begin assigning decks.</div>';
       $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
       target.querySelectorAll('.meta-save').forEach(btn=>btn.onclick=async()=>{
         const row=btn.closest('.meta-deck-player'), status=row.querySelector('.meta-save-status');
@@ -1228,6 +1229,24 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('metaWorkflowCard').classList.remove('hidden');
       $('metaStepCreate').onclick=()=>{document.body.dataset.workspace='meta';$('newTournamentToggle').click();document.body.dataset.createWorkspace='meta';};
       $('metaStepRound').onclick=()=>{$('metaFinalPanel').classList.add('hidden');$('metaRoundPanel').classList.remove('hidden');document.querySelector('.tabs [data-tab="entry"]')?.click();renderMetaDeckTables();};
+      $('metaManualAdd').onclick=async()=>{
+        const status=$('metaManualStatus'),btn=$('metaManualAdd'),name=$('metaManualName').value.trim().replace(/\s+/g,' '),raw=$('metaManualTable').value,table=raw===''?null:Number(raw),t=currentTournament;
+        if(!['owner','professor'].includes(currentRole)||t?.workspace_mode!=='meta')return status.textContent='Select a Meta Tracker tournament first.';
+        if(!tdfNormalizeName(name))return status.textContent='Enter a player name.';
+        if(table!==null&&(!Number.isSafeInteger(table)||table<1||table>2147483647))return status.textContent='Enter a valid positive table number.';
+        btn.disabled=true;status.textContent='Adding player…';
+        try{
+          const fresh=await sb.from('entries').select('player_name,meta_table_number').eq('tournament_id',t.id);
+          if(fresh.error)throw fresh.error;
+          if((fresh.data||[]).some(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(name)))throw Error('A player with this name already exists.');
+          if(table!==null&&(fresh.data||[]).filter(e=>e.meta_table_number===table).length>=2)throw Error('This table already has two players.');
+          const result=await sb.from('entries').insert({tournament_id:t.id,player_name:name,meta_table_number:table,deck_status:'pending',wins:0,losses:0,ties:0});
+          if(result.error)throw result.error;
+          $('metaManualName').value='';$('metaManualTable').value='';status.textContent=name+' added.';
+          if(currentTournament?.id===t.id){await loadEntries();renderMetaDeckTables();}
+          $('metaManualName').focus();
+        }catch(e){status.textContent=e.message||'Could not add player.';}finally{btn.disabled=false;}
+      };
       let pending=null;
       const msg=t=>$('metaRoundMessage').textContent=t;
       $('metaRoundPreview').onclick=async()=>{
