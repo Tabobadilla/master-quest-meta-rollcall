@@ -1327,7 +1327,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           if(!rows.length)throw Error('No final standings recognized.');
           if(new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Duplicate overall placements in All division require review.');
           const mapped=rows.map(r=>{const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(r.name));return {...r,entry:matches.length===1?matches[0]:null};});
-          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+esc(opt(r.entry.main_option_id)?.name||'Deck pending'):' — Unmatched')+'</div>').join('');
+          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
           if(mapped.some(r=>!r.entry)||new Set(mapped.map(r=>r.entry.id)).size!==mapped.length||mapped.length!==entries.length)throw Error('Roster mismatch. Review player names and ensure all players have final placements before completing.');
           finalPending={tournamentId,rows:mapped.map(r=>({id:r.entry.id,standing:r.standing}))};
           finalMsg(rows.length+' placements matched. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
