@@ -1293,13 +1293,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         async function showFullAccessRequests(){
       if(!['owner','professor'].includes(currentRole))return;
       $('metaWorkflowCard').classList.add('hidden');$('fullAccessPanel').classList.remove('hidden');
-      $('fullAccessReturn').onclick=()=>{$('fullAccessPanel').classList.add('hidden');openMetaPreview();};
+      $('fullAccessReturn').onclick=()=>{$('fullAccessPanel').classList.add('hidden');openMetaPreview();loadTournaments();};
       const target=$('fullAccessRequests'),status=$('fullAccessStatus');target.innerHTML='';status.textContent='Loading access status…';
       const {data:{user}}=await sb.auth.getUser();if(!user)return;
       const {data,error}=await sb.from('tournex_full_access').select('*').order('requested_at',{ascending:false});
       if(error){status.textContent=error.message;return;}
       if(currentRole==='owner'){
         status.textContent='Owner access granted. Manage contributor requests below.';
+        const open=document.createElement('button');open.type='button';open.className='btn';open.textContent='Open Full Access Workspace';open.onclick=async()=>{document.body.dataset.workspace='full';delete document.body.dataset.createWorkspace;$('fullAccessPanel').classList.add('hidden');$('metaWorkflowCard').classList.add('hidden');await loadTournaments();};target.appendChild(open);
         for(const req of data||[]){
           const row=document.createElement('div');row.className='tdf-import-card';
           const p=await sb.from('profiles').select('display_name').eq('user_id',req.user_id).maybeSingle();
@@ -1323,7 +1324,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       }
       if($('metaPreviewNav')){
         $('metaPreviewNav').classList.toggle('hidden',!['owner','professor'].includes(currentRole));
-        $('metaPreviewNav').onclick=openMetaPreview;
+        $('metaPreviewNav').onclick=()=>{openMetaPreview();loadTournaments();};
       }
       if(currentRole==='professor'){document.body.dataset.fullAccess='no';openMetaPreview();}else if(currentRole!=='owner')$('metaWorkflowCard')?.classList.add('hidden');
       document.body.dataset.role=currentRole||'';
@@ -3176,7 +3177,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
       if(error) return;
 
-      const d=(data||[]).filter(t=>currentRole!=='professor'||(t.store_id===currentStoreId&&(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':document.body.dataset.fullAccess==='yes')));
+      const d=(data||[]).filter(t=>currentRole==='owner'?(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':true):currentRole!=='professor'||(t.store_id===currentStoreId&&(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':document.body.dataset.fullAccess==='yes')));
 
       $('tournamentSelect').innerHTML=
         '<option value="">Select tournament...</option>'+
