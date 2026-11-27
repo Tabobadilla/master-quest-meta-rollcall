@@ -386,7 +386,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 #adminNavCard{display:none!important}
 #hubTab.hidden,#onlineTournamentOwnerPanel.hidden{display:none!important}
 </style>
-<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style></head>
+<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style></head>
 <body>
   <header class="top"><div class="qd-brand">
   <div class="qd-brand-copy">
@@ -613,7 +613,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 <section id="metaWorkflowCard" class="card hidden">
 <h2 style="margin:0 0 8px">Meta Tracker</h2><p class="muted">Create your tournament, track decks by table, then upload final standings.</p>
 <div class="row"><button class="btn alt" type="button" id="metaStepCreate">1. Create Tournament</button><button class="btn alt" type="button" id="metaStepRound">2. Round 1 &amp; Decks</button><button class="btn alt" type="button" id="metaStepFinal">3. Final Standings</button></div>
-<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><div class="tdf-import-card"><h3>Add Player Manually</h3><p class="muted">No TDF required. Add players by name and optionally assign an internal table.</p><div class="row"><div class="field"><label for="metaManualName">Player Name</label><input id="metaManualName" autocomplete="off" placeholder="Full name"></div><div class="field"><label for="metaManualTable">Table Number (optional)</label><input id="metaManualTable" type="number" min="1" step="1" placeholder="Unassigned"></div></div><button id="metaManualAdd" type="button" class="btn full">Add Player</button><div id="metaManualStatus" role="status"></div></div><h3>Deck assignments by table</h3><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaFinalPreview" class="btn alt">Preview Standings</button><button id="metaFinalApply" class="btn" disabled>Complete Tournament</button></div><div id="metaFinalMessage" role="status"></div><div id="metaFinalRows"></div></div><div class="muted" style="margin-top:10px">Meta Tracker — internal table assignments and final placements.</div>
+<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><div class="tdf-import-card"><h3>Add Player Manually</h3><p class="muted">No TDF required. Add players and their deck assignments directly.</p><div class="row"><div class="field"><label for="metaManualName">Player Name</label><input id="metaManualName" autocomplete="off" placeholder="Full name"></div></div><div class="row" id="metaManualDecks"><div class="field"><label for="metaManualMain">Main Deck</label><select id="metaManualMain" class="meta-main"></select></div><div class="field"><label for="metaManualSupport">Support / Variant</label><select id="metaManualSupport" class="meta-support"></select></div></div><button id="metaManualAdd" type="button" class="btn full">Add Player</button><div id="metaManualStatus" role="status"></div></div><h3>Deck assignments by table</h3><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaFinalPreview" class="btn alt">Preview Standings</button><button id="metaFinalApply" class="btn" disabled>Complete Tournament</button></div><div id="metaFinalMessage" role="status"></div><div id="metaFinalRows"></div></div><div class="muted" style="margin-top:10px">Meta Tracker — internal table assignments and final placements.</div>
 </section>
 <section id="entryTab" class="card">
         <div class="head"><div><h3 style="margin:0">Add Player</h3><div class="muted">Only the player name is required. Deck can be added later with Edit.</div></div><span id="playerCount" class="pill">0 Players</span></div>
@@ -1183,6 +1183,21 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       }
     }
 
+    function enhanceMetaSpritePickers(root){
+      root.querySelectorAll('select.meta-main,select.meta-support').forEach(select=>{
+        const picker=document.createElement('div');picker.className='meta-sprite-picker';
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='meta-sprite-toggle';toggle.setAttribute('aria-expanded','false');
+        const panel=document.createElement('div');panel.className='meta-sprite-panel';panel.hidden=true;
+        const search=document.createElement('input');search.type='search';search.placeholder='Search Pokémon…';search.setAttribute('aria-label','Search Pokémon');
+        const results=document.createElement('div');results.className='meta-sprite-results';
+        const update=()=>{const o=opt(select.value);toggle.innerHTML=coreSpriteImg(o)+'<span>'+esc(o?.name||select.options[0].textContent)+'</span><span aria-hidden="true">▾</span>';};
+        const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');};
+        const draw=()=>{const q=search.value.toLowerCase().replace(/[^a-z0-9]/g,'');results.replaceChildren();for(const item of Array.from(select.options)){if(q&&!item.textContent.toLowerCase().replace(/[^a-z0-9]/g,'').includes(q))continue;const b=document.createElement('button');b.type='button';b.className='meta-sprite-choice';b.innerHTML=coreSpriteImg(opt(item.value))+'<span>'+esc(item.textContent)+'</span>';b.setAttribute('aria-pressed',String(item.value===select.value));b.onclick=()=>{select.value=item.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();close();toggle.focus();};results.appendChild(b);}if(!results.children.length)results.textContent='No matching Pokémon.';};
+        toggle.onclick=()=>{if(!panel.hidden){close();return;}document.querySelectorAll('.meta-sprite-panel').forEach(p=>{p.hidden=true;p.previousElementSibling?.setAttribute('aria-expanded','false');});panel.hidden=false;toggle.setAttribute('aria-expanded','true');search.value='';draw();search.focus();};
+        search.oninput=draw;picker.addEventListener('keydown',e=>{if(e.key==='Escape'){close();toggle.focus();}});picker.addEventListener('focusout',e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))close();});
+        panel.append(search,results);picker.append(toggle,panel);select.hidden=true;select.after(picker);update();
+      });
+    }
     function renderMetaDeckTables(){
       const target=$('metaDeckTables');
       if(!target||!['owner','professor'].includes(currentRole))return;
@@ -1204,19 +1219,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(remaining.length)html+='<div class="tdf-import-card"><h3>Players without assigned tables</h3>'+remaining.map(e=>player(e.player_name)).join('')+'</div>';
       target.innerHTML=html||'<div class="muted">Import Round 1 or add players manually to begin assigning decks.</div>';
       $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
-      target.querySelectorAll('select.meta-main,select.meta-support').forEach(select=>{
-        const picker=document.createElement('div');picker.className='meta-sprite-picker';
-        const toggle=document.createElement('button');toggle.type='button';toggle.className='meta-sprite-toggle';toggle.setAttribute('aria-expanded','false');
-        const panel=document.createElement('div');panel.className='meta-sprite-panel';panel.hidden=true;
-        const search=document.createElement('input');search.type='search';search.placeholder='Search Pokémon…';search.setAttribute('aria-label','Search Pokémon');
-        const results=document.createElement('div');results.className='meta-sprite-results';
-        const update=()=>{const o=opt(select.value);toggle.innerHTML=coreSpriteImg(o)+'<span>'+esc(o?.name||select.options[0].textContent)+'</span><span aria-hidden="true">▾</span>';};
-        const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');};
-        const draw=()=>{const q=search.value.toLowerCase().replace(/[^a-z0-9]/g,'');results.replaceChildren();for(const item of Array.from(select.options)){if(q&&!item.textContent.toLowerCase().replace(/[^a-z0-9]/g,'').includes(q))continue;const b=document.createElement('button');b.type='button';b.className='meta-sprite-choice';b.innerHTML=coreSpriteImg(opt(item.value))+'<span>'+esc(item.textContent)+'</span>';b.setAttribute('aria-pressed',String(item.value===select.value));b.onclick=()=>{select.value=item.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();close();toggle.focus();};results.appendChild(b);}if(!results.children.length)results.textContent='No matching Pokémon.';};
-        toggle.onclick=()=>{if(!panel.hidden){close();return;}target.querySelectorAll('.meta-sprite-panel').forEach(p=>{p.hidden=true;p.previousElementSibling?.setAttribute('aria-expanded','false');});panel.hidden=false;toggle.setAttribute('aria-expanded','true');search.value='';draw();search.focus();};
-        search.oninput=draw;picker.addEventListener('keydown',e=>{if(e.key==='Escape'){close();toggle.focus();}});picker.addEventListener('focusout',e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))close();});
-        panel.append(search,results);picker.append(toggle,panel);select.hidden=true;select.after(picker);update();
-      });
+      enhanceMetaSpritePickers(target);
       target.querySelectorAll('.meta-save').forEach(btn=>btn.onclick=async()=>{
         const row=btn.closest('.meta-deck-player'), status=row.querySelector('.meta-save-status');
         if(!['owner','professor'].includes(currentRole)||!tournamentId||currentTournament?.id!==tournamentId)return status.textContent='Tournament changed. Reopen Round 1.';
@@ -1242,20 +1245,26 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('metaWorkflowCard').classList.remove('hidden');
       $('metaStepCreate').onclick=()=>{document.body.dataset.workspace='meta';$('newTournamentToggle').click();document.body.dataset.createWorkspace='meta';};
       $('metaStepRound').onclick=()=>{$('metaFinalPanel').classList.add('hidden');$('metaRoundPanel').classList.remove('hidden');document.querySelector('.tabs [data-tab="entry"]')?.click();renderMetaDeckTables();};
+      const manualDecks=$('metaManualDecks');
+      manualDecks.querySelectorAll('.meta-sprite-picker').forEach(p=>p.remove());
+      for(const [id,placeholder] of [['metaManualMain','Choose deck'],['metaManualSupport','None']]){
+        const select=$(id),previous=select.value;
+        select.innerHTML='<option value="">'+placeholder+'</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+        select.value=previous||'';
+      }
+      enhanceMetaSpritePickers(manualDecks);
       $('metaManualAdd').onclick=async()=>{
-        const status=$('metaManualStatus'),btn=$('metaManualAdd'),name=$('metaManualName').value.trim().replace(/\s+/g,' '),raw=$('metaManualTable').value,table=raw===''?null:Number(raw),t=currentTournament;
+        const status=$('metaManualStatus'),btn=$('metaManualAdd'),name=$('metaManualName').value.trim().replace(/\s+/g,' '),main=$('metaManualMain').value,support=$('metaManualSupport').value,t=currentTournament;
         if(!['owner','professor'].includes(currentRole)||t?.workspace_mode!=='meta')return status.textContent='Select a Meta Tracker tournament first.';
         if(!tdfNormalizeName(name))return status.textContent='Enter a player name.';
-        if(table!==null&&(!Number.isSafeInteger(table)||table<1||table>2147483647))return status.textContent='Enter a valid positive table number.';
         btn.disabled=true;status.textContent='Adding player…';
         try{
           const fresh=await sb.from('entries').select('player_name,meta_table_number').eq('tournament_id',t.id);
           if(fresh.error)throw fresh.error;
           if((fresh.data||[]).some(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(name)))throw Error('A player with this name already exists.');
-          if(table!==null&&(fresh.data||[]).filter(e=>e.meta_table_number===table).length>=2)throw Error('This table already has two players.');
-          const result=await sb.from('entries').insert({tournament_id:t.id,player_name:name,meta_table_number:table,deck_status:'pending',wins:0,losses:0,ties:0});
+          const result=await sb.from('entries').insert({tournament_id:t.id,player_name:name,meta_table_number:null,main_option_id:main||null,support_option_id:support||null,deck_status:main?'confirmed':'pending',wins:0,losses:0,ties:0});
           if(result.error)throw result.error;
-          $('metaManualName').value='';$('metaManualTable').value='';status.textContent=name+' added.';
+          $('metaManualName').value='';for(const id of ['metaManualMain','metaManualSupport']){$(id).value='';}manualDecks.querySelectorAll('.meta-sprite-picker').forEach(p=>p.remove());enhanceMetaSpritePickers(manualDecks);status.textContent=name+' added.';
           if(currentTournament?.id===t.id){await loadEntries();renderMetaDeckTables();}
           $('metaManualName').focus();
         }catch(e){status.textContent=e.message||'Could not add player.';}finally{btn.disabled=false;}
