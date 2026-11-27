@@ -1187,7 +1187,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const target=$('metaDeckTables');
       if(!target||currentRole!=='owner')return;
       const tournamentId=currentTournament?.id;
-      const pairs=(savedPairingsByRound[1]||[]).slice().sort((a,b)=>(a.table_number||999999)-(b.table_number||999999));
+      const groups=new Map();for(const e of entries){if(e.meta_table_number){const a=groups.get(e.meta_table_number)||[];a.push(e.player_name);groups.set(e.meta_table_number,a);}}
+      const pairs=Array.from(groups,([table_number,names])=>({table_number,player1_name:names[0],player2_name:names[1]})).sort((a,b)=>(a.table_number||999999)-(b.table_number||999999));
       const assigned=new Set();
       const choices=(selected,placeholder)=>'<option value="">'+placeholder+'</option>'+options.map(o=>'<option value="'+esc(o.id)+'" '+(String(o.id)===String(selected)?'selected':'')+'>'+esc(o.name)+'</option>').join('');
       const player=name=>{
@@ -1224,14 +1225,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(currentRole!=='owner')return;
       $('fullAccessPanel').classList.add('hidden');
       $('metaWorkflowCard').classList.remove('hidden');
-      $('metaStepCreate').onclick=()=>$('newTournamentToggle').click();
+      $('metaStepCreate').onclick=()=>{$('newTournamentToggle').click();document.body.dataset.createWorkspace='meta';};
       $('metaStepRound').onclick=()=>{$('metaFinalPanel').classList.add('hidden');$('metaRoundPanel').classList.remove('hidden');document.querySelector('.tabs [data-tab="entry"]')?.click();renderMetaDeckTables();};
       let pending=null;
       const msg=t=>$('metaRoundMessage').textContent=t;
       $('metaRoundPreview').onclick=async()=>{
         pending=null;$('metaRoundApply').disabled=true;$('metaRoundRows').innerHTML='';
         try{
-          if(!currentTournament)throw Error('Select or create a tournament first.');
+          if(currentTournament?.workspace_mode!=='meta')throw Error('Create or select a Meta Tracker tournament first.');
           const data=parseMetaTdf(await readTdfPayload($('metaRoundFile').files[0]));
           if(!data.players.length||!data.pairings.length)throw Error('No Round 1 players and tables recognized.');
           const names=data.players.map(p=>tdfNormalizeName(p.name));
@@ -1251,8 +1252,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           const existing=new Set(entries.map(e=>tdfNormalizeName(e.player_name)));
           const rows=data.players.filter(p=>!existing.has(tdfNormalizeName(p.name))).map(p=>({tournament_id:tournamentId,player_name:p.name,deck_status:'pending',wins:0,losses:0,ties:0}));
           if(rows.length){const result=await sb.from('entries').insert(rows);if(result.error)throw result.error;}
-          const del=await sb.from('pairings').delete().eq('tournament_id',tournamentId).eq('round_number',1);if(del.error)throw del.error;
-          const ins=await sb.from('pairings').insert(data.pairings.map(p=>({tournament_id:tournamentId,round_number:1,table_number:p.table,player1_name:p.player1,player2_name:p.player2==='BYE'?null:p.player2})));if(ins.error)throw ins.error;
+          const clear=await sb.from('entries').update({meta_table_number:null}).eq('tournament_id',tournamentId);if(clear.error)throw clear.error;
+          for(const p of data.pairings){if(!p.table)continue;for(const name of [p.player1,p.player2]){if(!name||name==='BYE')continue;const result=await sb.from('entries').update({meta_table_number:p.table}).eq('tournament_id',tournamentId).eq('player_name',name).select('id');if(result.error)throw result.error;if(result.data?.length!==1)throw Error('Table assignment needs review: '+name);}}
           pending=null;await loadEntries();renderMetaDeckTables();msg('Round 1 imported. '+rows.length+' new players added. No public round published.');
         }catch(e){msg('Import interrupted: '+e.message+'. Review saved players and tables before retrying.');$('metaRoundApply').disabled=false;}
       };
@@ -1262,7 +1263,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('metaFinalPreview').onclick=async()=>{
         finalPending=null;$('metaFinalApply').disabled=true;$('metaFinalRows').innerHTML='';
         try{
-          if(!currentTournament)throw Error('Select a tournament first.');
+          if(currentTournament?.workspace_mode!=='meta')throw Error('Select a Meta Tracker tournament first.');
           const tournamentId=currentTournament.id;
           const data=parseMetaTdf(await readTdfPayload($('metaFinalFile').files[0]));
           if(currentTournament?.id!==tournamentId)throw Error('Tournament changed. Preview again.');
@@ -3304,14 +3305,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const response=await sb.from('tournaments').update(payload).eq('id',editingTournamentId).select('id').single();
         newTournament=response.data;error=response.error;
       }else{
-        const response=await sb.from('tournaments').insert({...payload,created_by:user?.id||null,public_pairings_enabled:true}).select('id').single();
+        const response=await sb.from('tournaments').insert({...payload,created_by:user?.id||null,workspace_mode:document.body.dataset.createWorkspace==='meta'?'meta':'full',public_pairings_enabled:document.body.dataset.createWorkspace!=='meta'}).select('id').single();
         newTournament=response.data;error=response.error;
       }
       if(error)return alert(error.message);
       try{localStorage.setItem('tournex-round-format-'+newTournament.id,$('newRoundFormat').value);}catch(e){}
 
       // One public tournament per store. The newest created tournament takes precedence.
-      if(!editingTournamentId){
+      if(!editingTournamentId && document.body.dataset.createWorkspace!=='meta'){
         const disableOld=await sb.from('tournaments')
           .update({public_pairings_enabled:false})
           .eq('store_id',store.id)
@@ -3319,6 +3320,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         if(disableOld.error) console.warn('Could not disable older public tournaments:',disableOld.error.message);
       }
 
+      delete document.body.dataset.createWorkspace;
       closeNewTournament();
       $('eventName').value='';
       $('eventDate').value='';
@@ -3338,7 +3340,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     $('playerSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.currentTarget.value='';renderEntries();}});
     $('clearPlayerSearch').onclick=()=>{$('playerSearch').value='';renderEntries();$('playerSearch').focus();};
 
-    async function loadEntries(){ renderStoreDecklistShare(); if(!currentTournament) return; const {data,error}=await sb.from('entries').select('id,player_name,main_option_id,support_option_id,standing,wins,losses,ties,saved_player_id,deck_status,player_id,birth_year,birthdate,division,format,decklist_method,decklist_card_total,decklist_verified,decklist_received_at,check_in_status,checked_in_at,source_submission_id,owner_played_against,created_at').eq('tournament_id',currentTournament.id).order('created_at'); if(error) return alert(error.message); entries=data||[]; renderEntries(); await loadSavedPairings(); await renderPairings(); if(currentRole==='owner' && $('pinnedOpponents')){ const pinned=entries.filter(e=>e.owner_played_against); $('pinnedOpponents').innerHTML=pinned.length?pinned.map(e=>'<div class="hub-row"><div><div class="hub-title">'+esc(e.player_name)+'</div><div class="hub-meta">'+esc(opt(e.main_option_id)?.name||'Deck Pending')+(opt(e.support_option_id)?' • '+esc(opt(e.support_option_id).name):'')+'</div></div></div>').join(''):'<div class="muted">No opponents pinned for this tournament.</div>'; } }
+    async function loadEntries(){ renderStoreDecklistShare(); if(!currentTournament) return; const {data,error}=await sb.from('entries').select('id,player_name,meta_table_number,main_option_id,support_option_id,standing,wins,losses,ties,saved_player_id,deck_status,player_id,birth_year,birthdate,division,format,decklist_method,decklist_card_total,decklist_verified,decklist_received_at,check_in_status,checked_in_at,source_submission_id,owner_played_against,created_at').eq('tournament_id',currentTournament.id).order('created_at'); if(error) return alert(error.message); entries=data||[]; renderEntries(); await loadSavedPairings(); await renderPairings(); if(currentRole==='owner' && $('pinnedOpponents')){ const pinned=entries.filter(e=>e.owner_played_against); $('pinnedOpponents').innerHTML=pinned.length?pinned.map(e=>'<div class="hub-row"><div><div class="hub-title">'+esc(e.player_name)+'</div><div class="hub-meta">'+esc(opt(e.main_option_id)?.name||'Deck Pending')+(opt(e.support_option_id)?' • '+esc(opt(e.support_option_id).name):'')+'</div></div></div>').join(''):'<div class="muted">No opponents pinned for this tournament.</div>'; } }
 
     function decklistBadge(e){
       if(e.decklist_method==='paper') return '<span class="status-badge status-paper">📄 Paper Received</span>';
