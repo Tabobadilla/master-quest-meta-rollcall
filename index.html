@@ -462,6 +462,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       <aside id="professorSidebar" aria-label="Professor navigation">
         <div class="prof-side-brand">◉ TOURNEX<small>PROFESSOR WORKSPACE</small></div>
         <nav>
+          <button class="prof-nav-btn" type="button" id="metaPreviewNav"><span class="prof-icon">▥</span><span class="prof-nav-label">Meta Tracker (Preview)</span></button>
           <button class="prof-nav-btn active" type="button" data-prof-tab="entry"><span class="prof-icon">⌂</span><span class="prof-nav-label">Dashboard / Players</span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="pairings"><span class="prof-icon">⚔</span><span class="prof-nav-label">Pairings</span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="standings"><span class="prof-icon">▥</span><span class="prof-nav-label">Standings</span></button>
@@ -607,7 +608,12 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         </div>
       </section>
 
-      <section id="entryTab" class="card">
+      <section id="metaWorkflowCard" class="card hidden">
+<h2 style="margin:0 0 8px">Meta Tracker</h2><p class="muted">Create your tournament, track decks by table, then upload final standings.</p>
+<div class="row"><button class="btn alt" type="button" id="metaStepCreate">1. Create Tournament</button><button class="btn alt" type="button" id="metaStepRound">2. Round 1 &amp; Decks</button><button class="btn alt" type="button" id="metaStepFinal">3. Final Standings</button></div>
+<div class="muted" style="margin-top:10px">Meta Tracker preview — import and access controls are not yet enabled.</div>
+</section>
+<section id="entryTab" class="card">
         <div class="head"><div><h3 style="margin:0">Add Player</h3><div class="muted">Only the player name is required. Deck can be added later with Edit.</div></div><span id="playerCount" class="pill">0 Players</span></div>
         <div class="field"><label>Player Name</label><input id="playerName" list="savedPlayerSuggestions" autocomplete="off" placeholder="Start typing a returning player..."><datalist id="savedPlayerSuggestions"></datalist></div>
         <div class="row">
@@ -1175,7 +1181,19 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       }
     }
 
-    function applyRoleUI(){
+    function openMetaPreview(){
+      if(currentRole!=='owner')return;
+      $('metaWorkflowCard').classList.remove('hidden');
+      $('metaStepCreate').onclick=()=>$('newTournamentToggle').click();
+      $('metaStepRound').onclick=()=>document.querySelector('.tabs [data-tab="entry"]')?.click();
+      $('metaStepFinal').onclick=()=>document.querySelector('.tabs [data-tab="standings"]')?.click();
+    }
+        function applyRoleUI(){
+      if($('metaPreviewNav')){
+        $('metaPreviewNav').classList.toggle('hidden',currentRole!=='owner');
+        $('metaPreviewNav').onclick=openMetaPreview;
+      }
+      if(currentRole!=='owner')$('metaWorkflowCard')?.classList.add('hidden');
       document.body.dataset.role=currentRole||'';
       const label = currentRole === 'owner'
         ? 'Owner'
