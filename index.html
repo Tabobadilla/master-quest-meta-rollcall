@@ -1212,7 +1212,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(name));
         if(matches.length!==1)return '<div>'+esc(name)+' — player match requires review</div>';
         const e=matches[0];assigned.add(e.id);
-        return '<div class="meta-deck-player" data-entry="'+esc(e.id)+'" style="padding:12px;border-top:1px solid #dce7e1"><b>'+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'<div class="row"><div class="field"><label>Main deck</label><select class="meta-main">'+choices(e.main_option_id,'Choose deck')+'</select></div><div class="field"><label>Support / variant</label><select class="meta-support">'+choices(e.support_option_id,'None')+'</select></div></div><button type="button" class="btn alt meta-save">Save Deck</button><div class="muted meta-save-status" role="status"></div></div>';
+        return '<div class="meta-deck-player" data-entry="'+esc(e.id)+'" style="padding:12px;border-top:1px solid #dce7e1"><b>'+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'<div class="row"><div class="field"><label>Main deck</label><select class="meta-main">'+choices(e.main_option_id,'Choose deck')+'</select></div><div class="field"><label>Support / variant</label><select class="meta-support">'+choices(e.support_option_id,'None')+'</select></div></div><button type="button" class="btn alt meta-save">Save Deck</button> <button type="button" class="btn alt meta-delete" style="color:#b42318;border:1px solid #e8b4af">Delete Player</button><div class="muted meta-save-status" role="status"></div></div>';
       };
       let html=pairs.map(p=>'<div class="tdf-import-card"><h3>Table '+esc(p.table_number||'BYE')+'</h3>'+player(p.player1_name)+player(p.player2_name)+'</div>').join('');
       const remaining=entries.filter(e=>!assigned.has(e.id));
@@ -1220,6 +1220,20 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       target.innerHTML=html||'<div class="muted">Import Round 1 or add players manually to begin assigning decks.</div>';
       $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
       enhanceMetaSpritePickers(target);
+      target.querySelectorAll('.meta-delete').forEach(btn=>btn.onclick=async()=>{
+        const row=btn.closest('.meta-deck-player'),status=row.querySelector('.meta-save-status');
+        const e=entries.find(x=>String(x.id)===row.dataset.entry);
+        if(!e||!['owner','professor'].includes(currentRole)||currentTournament?.id!==tournamentId||currentTournament?.workspace_mode!=='meta')return status.textContent='Tournament changed. Reopen Round 1.';
+        if(!confirm('Delete '+e.player_name+' from '+currentTournament.event_name+'?'))return;
+        if(!confirm('Final confirmation: permanently remove '+e.player_name+' and their deck assignment and placement from this tournament? This cannot be undone.'))return;
+        btn.disabled=true;
+        try{
+          const {data,error}=await sb.from('entries').delete().eq('id',e.id).eq('tournament_id',tournamentId).select('id');
+          if(error)throw error;
+          if(data?.length!==1)throw Error('No player deleted. Check your permissions.');
+          if(currentTournament?.id===tournamentId){await loadEntries();renderMetaDeckTables();}
+        }catch(err){status.textContent=err.message||'Could not delete player.';}finally{btn.disabled=false;}
+      });
       target.querySelectorAll('.meta-save').forEach(btn=>btn.onclick=async()=>{
         const row=btn.closest('.meta-deck-player'), status=row.querySelector('.meta-save-status');
         if(!['owner','professor'].includes(currentRole)||!tournamentId||currentTournament?.id!==tournamentId)return status.textContent='Tournament changed. Reopen Round 1.';
