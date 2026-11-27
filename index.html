@@ -611,7 +611,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       <section id="metaWorkflowCard" class="card hidden">
 <h2 style="margin:0 0 8px">Meta Tracker</h2><p class="muted">Create your tournament, track decks by table, then upload final standings.</p>
 <div class="row"><button class="btn alt" type="button" id="metaStepCreate">1. Create Tournament</button><button class="btn alt" type="button" id="metaStepRound">2. Round 1 &amp; Decks</button><button class="btn alt" type="button" id="metaStepFinal">3. Final Standings</button></div>
-<div class="muted" style="margin-top:10px">Meta Tracker preview — import and access controls are not yet enabled.</div>
+<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div></div><div class="muted" style="margin-top:10px">Owner preview — access controls and final standings integration are still in development.</div>
 </section>
 <section id="entryTab" class="card">
         <div class="head"><div><h3 style="margin:0">Add Player</h3><div class="muted">Only the player name is required. Deck can be added later with Edit.</div></div><span id="playerCount" class="pill">0 Players</span></div>
@@ -1185,7 +1185,37 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(currentRole!=='owner')return;
       $('metaWorkflowCard').classList.remove('hidden');
       $('metaStepCreate').onclick=()=>$('newTournamentToggle').click();
-      $('metaStepRound').onclick=()=>document.querySelector('.tabs [data-tab="entry"]')?.click();
+      $('metaStepRound').onclick=()=>{$('metaRoundPanel').classList.remove('hidden');document.querySelector('.tabs [data-tab="entry"]')?.click();};
+      let pending=null;
+      const msg=t=>$('metaRoundMessage').textContent=t;
+      $('metaRoundPreview').onclick=async()=>{
+        pending=null;$('metaRoundApply').disabled=true;$('metaRoundRows').innerHTML='';
+        try{
+          if(!currentTournament)throw Error('Select or create a tournament first.');
+          const data=parseMetaTdf(await readTdfPayload($('metaRoundFile').files[0]));
+          if(!data.players.length||!data.pairings.length)throw Error('No Round 1 players and tables recognized.');
+          const names=data.players.map(p=>tdfNormalizeName(p.name));
+          if(new Set(names).size!==names.length)throw Error('Duplicate player names require manual review.');
+          pending={data,tournamentId:currentTournament.id};
+          $('metaRoundRows').innerHTML=data.pairings.map(p=>'<div class="tdf-row"><b>Table '+esc(p.table||'BYE')+'</b> — '+esc(p.player1)+' / '+esc(p.player2)+'</div>').join('');
+          msg(data.players.length+' players • '+data.pairings.length+' pairings. No Player IDs or birthdates retained.');
+          $('metaRoundApply').disabled=false;
+        }catch(e){msg(e.message);}
+      };
+      $('metaRoundApply').onclick=async()=>{
+        if(currentRole!=='owner'||!pending||pending.tournamentId!==currentTournament?.id)return msg('Preview the file for the selected tournament again.');
+        if(!confirm('Import players and replace internal Round 1 tables?'))return;
+        const {data,tournamentId}=pending;
+        $('metaRoundApply').disabled=true;
+        try{
+          const existing=new Set(entries.map(e=>tdfNormalizeName(e.player_name)));
+          const rows=data.players.filter(p=>!existing.has(tdfNormalizeName(p.name))).map(p=>({tournament_id:tournamentId,player_name:p.name,deck_status:'pending',wins:0,losses:0,ties:0}));
+          if(rows.length){const result=await sb.from('entries').insert(rows);if(result.error)throw result.error;}
+          const del=await sb.from('pairings').delete().eq('tournament_id',tournamentId).eq('round_number',1);if(del.error)throw del.error;
+          const ins=await sb.from('pairings').insert(data.pairings.map(p=>({tournament_id:tournamentId,round_number:1,table_number:p.table,player1_name:p.player1,player2_name:p.player2==='BYE'?null:p.player2})));if(ins.error)throw ins.error;
+          pending=null;await loadEntries();msg('Round 1 imported. '+rows.length+' new players added. No public round published.');
+        }catch(e){msg('Import interrupted: '+e.message+'. Review saved players and tables before retrying.');$('metaRoundApply').disabled=false;}
+      };
       $('metaStepFinal').onclick=()=>document.querySelector('.tabs [data-tab="standings"]')?.click();
     }
         function applyRoleUI(){
