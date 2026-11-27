@@ -1321,11 +1321,11 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         try{
           if(currentTournament?.workspace_mode!=='meta')throw Error('Select a Meta Tracker tournament first.');
           const tournamentId=currentTournament.id;
-          const data=parseMetaTdf(await readTdfPayload($('metaFinalFile').files[0]));
+          const data=parseMetaTdf(await readTdfPayload($('metaFinalFile').files[0]),true);
           if(currentTournament?.id!==tournamentId)throw Error('Tournament changed. Preview again.');
           const rows=data.standings.slice().sort((a,b)=>a.standing-b.standing);
           if(!rows.length)throw Error('No final standings recognized.');
-          if(new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Repeated placements across divisions require manual review.');
+          if(new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Duplicate overall placements in All division require review.');
           const mapped=rows.map(r=>{const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(r.name));return {...r,entry:matches.length===1?matches[0]:null};});
           $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+esc(opt(r.entry.main_option_id)?.name||'Deck pending'):' — Unmatched')+'</div>').join('');
           if(mapped.some(r=>!r.entry)||new Set(mapped.map(r=>r.entry.id)).size!==mapped.length||mapped.length!==entries.length)throw Error('Roster mismatch. Review player names and ensure all players have final placements before completing.');
@@ -2703,7 +2703,37 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       return {entry:null,method:'Needs Review'};
     }
 
-    function parseMetaTdf(text){
+    // TOM All standings: prefer exported overall ranks, otherwise derive Swiss ranks from the combined pod.
+    function metaAllStandings(doc,refs){
+      const explicit=[...doc.querySelectorAll('tournament > standings > pod[category="10"][type="finished"] > player')];
+      if(explicit.length)return explicit.map(n=>({name:refs.get(n.getAttribute('id')||n.getAttribute('userid')),standing:Number(n.getAttribute('place'))}));
+      const pods=[...doc.querySelectorAll('tournament > pods > pod[category="10"]')];
+      if(pods.length!==1)throw Error('No single All division pod found. Export overall standings from TOM.');
+      const pod=pods[0], records=new Map();
+      const id=n=>n?.getAttribute('userid')||n?.getAttribute('id');
+      for(const n of pod.querySelectorAll('subgroups > subgroup > players > player')){
+        const key=id(n);if(!refs.has(key))throw Error('Unknown player in All division.');
+        records.set(key,{name:refs.get(key),points:0,played:0,opponents:[]});
+      }
+      if(!records.size)throw Error('No players in All division.');
+      for(const round of pod.querySelectorAll('rounds > round')){
+        if(round.getAttribute('type')!=='2')throw Error('All division includes non-Swiss rounds; export overall standings from TOM.');
+        for(const m of round.querySelectorAll('matches > match')){
+          const a=records.get(id(m.querySelector('player1')||m.querySelector('player'))),b=records.get(id(m.querySelector('player2'))),o=Number(m.getAttribute('outcome'));
+          if(!a||(!b&&o!==5)||![1,2,3,5].includes(o)||(b&&o===5))throw Error('Unrecognized or incomplete All division match result.');
+          if(o===5){a.points+=3;continue;}
+          a.played++;b.played++;a.opponents.push(b);b.opponents.push(a);
+          if(o===1)a.points+=3;else if(o===2)b.points+=3;else{a.points++;b.points++;}
+        }
+      }
+      const rows=[...records.values()];
+      // Only infer ranks when match points determine them uniquely. Never guess TOM tiebreaks.
+      rows.sort((a,b)=>b.points-a.points);
+      if(rows.some((r,i)=>i>0&&r.points===rows[i-1].points))throw Error('All division has tied match points. Official overall ranks are required to resolve TOM tiebreakers.');
+      return rows.map((r,i)=>({name:r.name,standing:i+1}));
+    }
+
+    function parseMetaTdf(text, overall=false){
       const doc=new DOMParser().parseFromString(String(text||''),'text/xml');
       if(doc.querySelector('parsererror')) throw new Error('Invalid TDF XML.');
       const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
@@ -2730,7 +2760,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const standing=Number(n.getAttribute('place'));
         if(name&&Number.isInteger(standing)&&standing>0)standings.push({name,standing});
       }
-      return {players,pairings,standings,round:pairings.length?1:null,recognized:!!(players.length||pairings.length||standings.length)};
+      return {players,pairings,standings:overall?metaAllStandings(doc,refs):standings,round:pairings.length?1:null,recognized:!!(players.length||pairings.length||standings.length)};
     }
 
     function parseTdfExperimental(text){
