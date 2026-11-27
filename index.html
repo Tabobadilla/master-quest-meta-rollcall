@@ -526,7 +526,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
             <input id="decklistDeadline" type="datetime-local" disabled>
             <div class="muted">Players can submit or replace their decklist until this time. Professors can still review decklists afterward.</div>
           </div>
-          <button id="createTournament" class="btn full">Create Tournament</button>
+          <button id="createTournament" class="btn full">Create Tournament</button><button id="deleteEditTournament" type="button" class="btn full hidden" style="background:#b42318;color:white;margin-top:10px">Delete Tournament</button>
           </div>
         </div>
       </section>
@@ -3303,6 +3303,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     $('newTournamentToggle').onclick=()=>{
       $('newTournament').dataset.mode=document.body.dataset.workspace==='meta'?'meta':'full';
       editingTournamentId=null;
+      $('deleteEditTournament').classList.add('hidden');
       $('newTournamentTitle').textContent='Create New Tournament';
       $('createTournament').textContent='Create Tournament';
       $('eventName').value='';$('eventDate').value='';$('location').value='';
@@ -3316,6 +3317,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('newTournament').dataset.mode=t.workspace_mode==='meta'?'meta':'full';
       if(currentRole==='professor' && t.store_id!==currentStoreId)return alert('You can only edit tournaments for your assigned store.');
       editingTournamentId=t.id;
+      $('deleteEditTournament').classList.toggle('hidden',!(currentRole==='owner'||(currentRole==='professor'&&t.workspace_mode==='meta'&&t.store_id===currentStoreId)));
       $('newTournamentTitle').textContent='Edit Tournament';
       $('createTournament').textContent='Save Tournament Changes';
       $('eventName').value=t.event_name||'';
@@ -3330,6 +3332,20 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('decklistDeadline').value=toLocalDateTimeInput(t.decklist_deadline);
       $('newRoundFormat').value=localStorage.getItem('tournex-round-format-'+t.id)||'swiss';
       $('newTournament').classList.remove('hidden');$('eventName').focus();
+    };
+    $('deleteEditTournament').onclick=async()=>{
+      const t=currentTournament,id=editingTournamentId,btn=$('deleteEditTournament');
+      if(!id||t?.id!==id||!(currentRole==='owner'||(currentRole==='professor'&&t.workspace_mode==='meta'&&t.store_id===currentStoreId)))return alert('Tournament deletion is not permitted.');
+      if(!confirm('Delete '+t.event_name+' — '+t.event_date+'?'))return;
+      if(!confirm('Final confirmation: permanently delete this tournament, all its players, decks and standings? This cannot be undone.'))return;
+      btn.disabled=true;
+      try{
+        const result=await sb.from('tournaments').delete().eq('id',id).select('id');
+        if(result.error)throw result.error;
+        if(result.data?.length!==1)throw Error('Tournament was not deleted. Check your permissions.');
+        closeNewTournament();if(currentTournament?.id===id){currentTournament=null;entries=[];savedPairingsByRound={};renderEntries();renderMetaDeckTables();}
+        await loadTournaments();if(currentRole==='owner')await loadMasterHub();
+      }catch(e){alert(e.message||'Could not delete tournament.');}finally{btn.disabled=false;}
     };
     $('closeNewTournament').onclick=closeNewTournament;
     $('newTournamentType').onchange=syncNewTournamentType;
