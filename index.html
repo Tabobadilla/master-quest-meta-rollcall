@@ -463,6 +463,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         <div class="prof-side-brand">◉ TOURNEX<small>PROFESSOR WORKSPACE</small></div>
         <nav>
           <button class="prof-nav-btn" type="button" id="metaPreviewNav"><span class="prof-icon">▥</span><span class="prof-nav-label">Meta Tracker (Preview)</span></button>
+          <button class="prof-nav-btn hidden" type="button" id="fullAccessNav"><span class="prof-icon">🔒</span><span class="prof-nav-label">Full Access</span></button>
           <button class="prof-nav-btn active" type="button" data-prof-tab="entry"><span class="prof-icon">⌂</span><span class="prof-nav-label">Dashboard / Players</span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="pairings"><span class="prof-icon">⚔</span><span class="prof-nav-label">Pairings</span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="standings"><span class="prof-icon">▥</span><span class="prof-nav-label">Standings</span></button>
@@ -608,7 +609,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         </div>
       </section>
 
-      <section id="metaWorkflowCard" class="card hidden">
+      <section id="fullAccessPanel" class="card hidden"><h2>Full Access</h2><p class="muted">Advanced pairings, timer, judge tools, public seating and deck submissions require Owner approval.</p><div id="fullAccessStatus" role="status"></div><button id="fullAccessReturn" type="button" class="btn alt">Return to Meta Tracker</button></section>
+<section id="metaWorkflowCard" class="card hidden">
 <h2 style="margin:0 0 8px">Meta Tracker</h2><p class="muted">Create your tournament, track decks by table, then upload final standings.</p>
 <div class="row"><button class="btn alt" type="button" id="metaStepCreate">1. Create Tournament</button><button class="btn alt" type="button" id="metaStepRound">2. Round 1 &amp; Decks</button><button class="btn alt" type="button" id="metaStepFinal">3. Final Standings</button></div>
 <div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><h3>Deck assignments by table</h3><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file" accept=".tdf,.xml"><div class="row"><button id="metaFinalPreview" class="btn alt">Preview Standings</button><button id="metaFinalApply" class="btn" disabled>Complete Tournament</button></div><div id="metaFinalMessage" role="status"></div><div id="metaFinalRows"></div></div><div class="muted" style="margin-top:10px">Owner preview — access controls are still in development.</div>
@@ -1220,6 +1222,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
     function openMetaPreview(){
       if(currentRole!=='owner')return;
+      $('fullAccessPanel').classList.add('hidden');
       $('metaWorkflowCard').classList.remove('hidden');
       $('metaStepCreate').onclick=()=>$('newTournamentToggle').click();
       $('metaStepRound').onclick=()=>{$('metaFinalPanel').classList.add('hidden');$('metaRoundPanel').classList.remove('hidden');document.querySelector('.tabs [data-tab="entry"]')?.click();renderMetaDeckTables();};
@@ -1286,6 +1289,17 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       };
     }
         function applyRoleUI(){
+      if($('fullAccessNav')){
+        $('fullAccessNav').classList.toggle('hidden',currentRole!=='owner');
+        $('fullAccessNav').onclick=()=>{
+          if(currentRole!=='owner')return;
+          $('metaWorkflowCard').classList.add('hidden');
+          $('fullAccessPanel').classList.remove('hidden');
+          $('fullAccessStatus').textContent='Owner access granted. Advanced tools remain available in the sidebar.';
+          $('fullAccessReturn').onclick=openMetaPreview;
+        };
+        if(currentRole!=='owner')$('fullAccessPanel').classList.add('hidden');
+      }
       if($('metaPreviewNav')){
         $('metaPreviewNav').classList.toggle('hidden',currentRole!=='owner');
         $('metaPreviewNav').onclick=openMetaPreview;
