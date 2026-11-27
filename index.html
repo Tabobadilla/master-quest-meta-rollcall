@@ -2497,7 +2497,38 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       return {entry:null,method:'Needs Review'};
     }
 
+    function parseMetaTdf(text){
+      const doc=new DOMParser().parseFromString(String(text||''),'text/xml');
+      if(doc.querySelector('parsererror')) throw new Error('Invalid TDF XML.');
+      const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
+      const refs=new Map(), players=[], pairings=[], standings=[];
+      for(const n of doc.querySelectorAll('tournament > players > player')){
+        const name=clean(n.getAttribute('name')||n.querySelector(':scope > name')?.textContent||[n.querySelector(':scope > firstname')?.textContent,n.querySelector(':scope > lastname')?.textContent].filter(Boolean).join(' '));
+        if(!name)continue;
+        const ref=n.getAttribute('userid')||n.getAttribute('id');
+        if(ref)refs.set(ref,name);
+        players.push({name});
+      }
+      for(const r of doc.querySelectorAll('tournament > pods > pod > rounds > round')){
+        if(Number(r.getAttribute('number'))!==1)continue;
+        for(const m of r.querySelectorAll(':scope > matches > match')){
+          const lookup=n=>n?refs.get(n.getAttribute('userid')||n.getAttribute('id')):null;
+          const a=lookup(m.querySelector(':scope > player1')||m.querySelector(':scope > player'));
+          const b=lookup(m.querySelector(':scope > player2'));
+          const table=Number(m.querySelector(':scope > tablenumber')?.textContent)||null;
+          if(a)pairings.push({round:1,table,player1:a,player2:b||'BYE'});
+        }
+      }
+      for(const n of doc.querySelectorAll('tournament > standings > pod[type="finished"] > player')){
+        const name=refs.get(n.getAttribute('id')||n.getAttribute('userid'));
+        const standing=Number(n.getAttribute('place'));
+        if(name&&Number.isInteger(standing)&&standing>0)standings.push({name,standing});
+      }
+      return {players,pairings,standings,round:pairings.length?1:null,recognized:!!(players.length||pairings.length||standings.length)};
+    }
+
     function parseTdfExperimental(text){
+      if(currentRole!=='owner' && document.body.dataset.workspace==='meta') return parseMetaTdf(text);
       const result={players:[],pairings:[],standings:[],matchOutcomes:[],round:null,recognized:false};
       const raw=String(text||'').replace(/\u0000/g,' ');
       let doc=null;
