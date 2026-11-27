@@ -2810,7 +2810,9 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     async function loadSavedPairings(){
       savedPairingsByRound={};
       if(!currentTournament) return;
+      const tournamentId=currentTournament.id,version=tournamentSelectionVersion;
       const {data,error}=await sb.from('pairings').select('*').eq('tournament_id',currentTournament.id).order('round_number').order('table_number');
+      if(version!==tournamentSelectionVersion||currentTournament?.id!==tournamentId)return;
       if(error){
         if($('pairingDbMsg')) $('pairingDbMsg').textContent=error.message;
         return;
@@ -3189,14 +3191,17 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       };
     }
 
-    async function loadTournaments(){
+    let tournamentSelectionVersion=0;
+    async function loadTournaments(preferredId){
+      const version=++tournamentSelectionVersion;
+      const previousId=preferredId||currentTournament?.id;
       const {data,error}=await sb.from('tournaments')
         .select('*')
         .order('event_date',{ascending:false});
 
-      if(error) return;
+      if(error||version!==tournamentSelectionVersion) return;
 
-      const d=(data||[]).filter(t=>currentRole==='owner'?(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':true):currentRole!=='professor'||(t.store_id===currentStoreId&&(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':document.body.dataset.fullAccess==='yes')));
+      const d=(data||[]).filter(t=>currentRole==='owner'?true:currentRole!=='professor'||(t.store_id===currentStoreId&&(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':document.body.dataset.fullAccess==='yes')));
 
       $('tournamentSelect').innerHTML=
         '<option value="">Select tournament...</option>'+
@@ -3208,10 +3213,11 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         }).join('');
 
       if(d.length){
-        $('tournamentSelect').value=d[0].id;
-        currentTournament=d[0];
+        const selected=d.find(t=>t.id===previousId)||d[0];
+        $('tournamentSelect').value=selected.id;
+        currentTournament=selected;
         refreshDeadlineUI();
-        if($('eventSummary')) $('eventSummary').textContent=(d[0].store_name||'Unassigned Store')+' — '+d[0].event_name+' — '+d[0].event_date+tournamentSignature(d[0]);
+        if($('eventSummary')) $('eventSummary').textContent=(selected.store_name||'Unassigned Store')+' — '+selected.event_name+' — '+selected.event_date+tournamentSignature(selected);
         await loadEntries();
       }else{
         currentTournament=null;
@@ -3221,7 +3227,9 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     }
 
     $('tournamentSelect').onchange = async () => {
+      const version=++tournamentSelectionVersion;
       const id=$('tournamentSelect').value;
+      entries=[];savedPairingsByRound={};renderEntries();
       if(!id){
         currentTournament=null;
         entries=[];
@@ -3229,7 +3237,9 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         renderEntries();
         return;
       }
-      const {data}=await sb.from('tournaments').select('*').eq('id',id).single();
+      const {data,error}=await sb.from('tournaments').select('*').eq('id',id).single();
+      if(version!==tournamentSelectionVersion)return;
+      if(error||!data){currentTournament=null;return alert(error?.message||'Tournament unavailable');}
       currentTournament=data;
       refreshDeadlineUI();
       if($('eventSummary')) $('eventSummary').textContent=
@@ -3356,7 +3366,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('newTournamentType').value='League Play';
       $('newGameFormat').value='Standard';
       syncNewTournamentType();
-      await loadTournaments();
+      await loadTournaments(newTournament.id);
 
       if(currentRole==='owner') await loadMasterHub();
     };
@@ -3365,7 +3375,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     $('playerSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.currentTarget.value='';renderEntries();}});
     $('clearPlayerSearch').onclick=()=>{$('playerSearch').value='';renderEntries();$('playerSearch').focus();};
 
-    async function loadEntries(){ renderStoreDecklistShare(); if(!currentTournament) return; const {data,error}=await sb.from('entries').select('id,player_name,meta_table_number,main_option_id,support_option_id,standing,wins,losses,ties,saved_player_id,deck_status,player_id,birth_year,birthdate,division,format,decklist_method,decklist_card_total,decklist_verified,decklist_received_at,check_in_status,checked_in_at,source_submission_id,owner_played_against,created_at').eq('tournament_id',currentTournament.id).order('created_at'); if(error) return alert(error.message); entries=data||[]; renderEntries(); await loadSavedPairings(); await renderPairings(); if(currentRole==='owner' && $('pinnedOpponents')){ const pinned=entries.filter(e=>e.owner_played_against); $('pinnedOpponents').innerHTML=pinned.length?pinned.map(e=>'<div class="hub-row"><div><div class="hub-title">'+esc(e.player_name)+'</div><div class="hub-meta">'+esc(opt(e.main_option_id)?.name||'Deck Pending')+(opt(e.support_option_id)?' • '+esc(opt(e.support_option_id).name):'')+'</div></div></div>').join(''):'<div class="muted">No opponents pinned for this tournament.</div>'; } }
+    async function loadEntries(){ renderStoreDecklistShare(); if(!currentTournament) return; const tournamentId=currentTournament.id; const version=tournamentSelectionVersion; const {data,error}=await sb.from('entries').select('id,player_name,meta_table_number,main_option_id,support_option_id,standing,wins,losses,ties,saved_player_id,deck_status,player_id,birth_year,birthdate,division,format,decklist_method,decklist_card_total,decklist_verified,decklist_received_at,check_in_status,checked_in_at,source_submission_id,owner_played_against,created_at').eq('tournament_id',tournamentId).order('created_at'); if(version!==tournamentSelectionVersion||currentTournament?.id!==tournamentId)return; if(error) return alert(error.message); entries=data||[]; renderEntries(); renderMetaDeckTables(); await loadSavedPairings(); if(version!==tournamentSelectionVersion||currentTournament?.id!==tournamentId)return; await renderPairings(); if(currentRole==='owner' && $('pinnedOpponents')){ const pinned=entries.filter(e=>e.owner_played_against); $('pinnedOpponents').innerHTML=pinned.length?pinned.map(e=>'<div class="hub-row"><div><div class="hub-title">'+esc(e.player_name)+'</div><div class="hub-meta">'+esc(opt(e.main_option_id)?.name||'Deck Pending')+(opt(e.support_option_id)?' • '+esc(opt(e.support_option_id).name):'')+'</div></div></div>').join(''):'<div class="muted">No opponents pinned for this tournament.</div>'; } }
 
     function decklistBadge(e){
       if(e.decklist_method==='paper') return '<span class="status-badge status-paper">📄 Paper Received</span>';
