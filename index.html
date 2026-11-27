@@ -386,7 +386,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 #adminNavCard{display:none!important}
 #hubTab.hidden,#onlineTournamentOwnerPanel.hidden{display:none!important}
 </style>
-<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style></head>
+<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style></head>
 <body>
   <header class="top"><div class="qd-brand">
   <div class="qd-brand-copy">
@@ -507,11 +507,11 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         <div id="newTournament" class="hidden" role="dialog" aria-modal="true" aria-labelledby="newTournamentTitle">
           <div class="new-tournament-dialog">
           <div class="head" style="align-items:center"><h2 id="newTournamentTitle" style="margin:0">Create New Tournament</h2><button type="button" id="closeNewTournament" class="btn alt" style="width:auto">Cancel ✕</button></div>
-          <div class="row">
+          <div class="row meta-advanced-field">
             <div class="field"><label for="newTournamentType">What type of tournament?</label><select id="newTournamentType"><option value="League Play">League Play</option><option value="League Challenge">League Challenge</option><option value="League Cup">League Cup</option></select></div>
             <div class="field"><label for="newGameFormat">What format?</label><select id="newGameFormat"><option value="Standard">Standard</option><option value="GLC">GLC</option><option value="Expanded">Expanded</option></select></div>
           </div>
-          <div class="row">
+          <div class="row meta-advanced-field">
             <div class="field"><label for="newEntryFee">Entry price ($)</label><input id="newEntryFee" type="number" min="0" step="0.01" value="0" required></div>
             <div class="field"><label for="newStartTime">Tournament start time</label><input id="newStartTime" type="time" required></div>
           </div>
@@ -519,9 +519,9 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
             <div class="field"><label>Tournament Name</label><input id="eventName" placeholder="League Cup"></div>
             <div class="field"><label>Store</label><select id="tournamentStoreSelect"><option value="">Choose store...</option></select></div>
           </div>
-          <div class="row"><div class="field"><label>Date</label><input id="eventDate" type="date"></div><div class="field"><label>Location</label><input id="location" placeholder="Snellville, GA"></div></div>
-          <div class="field"><label for="newRoundFormat">Tournament Format</label><select id="newRoundFormat"><option value="swiss">Swiss Only (No Top Cut)</option><option value="topcut">Swiss + Top Cut</option></select></div>
-          <div class="field">
+          <div class="row"><div class="field"><label>Date</label><input id="eventDate" type="date"></div><div class="field meta-advanced-field"><label>Location</label><input id="location" placeholder="Snellville, GA"></div></div>
+          <div class="field meta-advanced-field"><label for="newRoundFormat">Tournament Format</label><select id="newRoundFormat"><option value="swiss">Swiss Only (No Top Cut)</option><option value="topcut">Swiss + Top Cut</option></select></div>
+          <div class="field meta-advanced-field">
             <label>Decklist Submission Deadline</label>
             <input id="decklistDeadline" type="datetime-local" disabled>
             <div class="muted">Players can submit or replace their decklist until this time. Professors can still review decklists afterward.</div>
@@ -1226,7 +1226,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       document.body.dataset.workspace='meta';
       $('fullAccessPanel').classList.add('hidden');
       $('metaWorkflowCard').classList.remove('hidden');
-      $('metaStepCreate').onclick=()=>{$('newTournamentToggle').click();document.body.dataset.createWorkspace='meta';};
+      $('metaStepCreate').onclick=()=>{document.body.dataset.workspace='meta';$('newTournamentToggle').click();document.body.dataset.createWorkspace='meta';};
       $('metaStepRound').onclick=()=>{$('metaFinalPanel').classList.add('hidden');$('metaRoundPanel').classList.remove('hidden');document.querySelector('.tabs [data-tab="entry"]')?.click();renderMetaDeckTables();};
       let pending=null;
       const msg=t=>$('metaRoundMessage').textContent=t;
@@ -3236,6 +3236,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(!competitive) $('decklistDeadline').value='';
     }
     $('newTournamentToggle').onclick=()=>{
+      $('newTournament').dataset.mode=document.body.dataset.workspace==='meta'?'meta':'full';
       editingTournamentId=null;
       $('newTournamentTitle').textContent='Create New Tournament';
       $('createTournament').textContent='Create Tournament';
@@ -3247,6 +3248,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     $('editTournamentToggle').onclick=()=>{
       if(!currentTournament)return alert('Select a tournament first.');
       const t=currentTournament;
+      $('newTournament').dataset.mode=t.workspace_mode==='meta'?'meta':'full';
       if(currentRole==='professor' && t.store_id!==currentStoreId)return alert('You can only edit tournaments for your assigned store.');
       editingTournamentId=t.id;
       $('newTournamentTitle').textContent='Edit Tournament';
@@ -3269,6 +3271,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     $('newTournament').addEventListener('click',e=>{if(e.target===$('newTournament'))closeNewTournament();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('newTournament').classList.contains('hidden'))closeNewTournament();});
     $('createTournament').onclick = async () => {
+      const isMeta=$('newTournament').dataset.mode==='meta';
       const event_name=$('eventName').value.trim();
       const event_date=$('eventDate').value;
       const location=$('location').value.trim();
@@ -3281,8 +3284,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const store=selectedStoreRecord();
 
       if(!event_name || !event_date) return alert('Enter tournament name and date.');
-      if(!start_time) return alert('Enter the tournament start time.');
-      if(!Number.isFinite(entry_fee)||entry_fee<0) return alert('Enter a valid tournament entry price.');
+      if(!isMeta&&!start_time) return alert('Enter the tournament start time.');
+      if(!isMeta&&(!Number.isFinite(entry_fee)||entry_fee<0)) return alert('Enter a valid tournament entry price.');
       if(!store) return alert('Choose a store.');
 
       if(currentRole==='professor' && store.id!==currentStoreId){
@@ -3290,7 +3293,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       }
 
       const {data:{user}}=await sb.auth.getUser();
-      const payload={
+      const payload=isMeta?{event_name,event_date,store_id:store.id,store_name:store.name,...(!editingTournamentId?{status:'registration'}:{})}:{
         event_name,
         store_id:store.id,
         store_name:store.name,
@@ -3308,14 +3311,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const response=await sb.from('tournaments').update(payload).eq('id',editingTournamentId).select('id').single();
         newTournament=response.data;error=response.error;
       }else{
-        const response=await sb.from('tournaments').insert({...payload,created_by:user?.id||null,workspace_mode:document.body.dataset.createWorkspace==='meta'||document.body.dataset.workspace==='meta'?'meta':'full',public_pairings_enabled:document.body.dataset.createWorkspace!=='meta'&&document.body.dataset.workspace!=='meta'}).select('id').single();
+        const response=await sb.from('tournaments').insert({...payload,created_by:user?.id||null,workspace_mode:isMeta?'meta':'full',public_pairings_enabled:!isMeta}).select('id').single();
         newTournament=response.data;error=response.error;
       }
       if(error)return alert(error.message);
-      try{localStorage.setItem('tournex-round-format-'+newTournament.id,$('newRoundFormat').value);}catch(e){}
+      try{if(!isMeta)localStorage.setItem('tournex-round-format-'+newTournament.id,$('newRoundFormat').value);}catch(e){}
 
       // One public tournament per store. The newest created tournament takes precedence.
-      if(!editingTournamentId && document.body.dataset.createWorkspace!=='meta' && document.body.dataset.workspace!=='meta'){
+      if(!editingTournamentId && !isMeta){
         const disableOld=await sb.from('tournaments')
           .update({public_pairings_enabled:false})
           .eq('store_id',store.id)
