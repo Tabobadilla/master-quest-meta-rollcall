@@ -1307,7 +1307,9 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         pending=null;$('metaRoundApply').disabled=true;$('metaRoundRows').innerHTML='';
         try{
           if(currentTournament?.workspace_mode!=='meta')throw Error('Create or select a Meta Tracker tournament first.');
+          const tournamentId=currentTournament.id;
           const data=parseMetaTdf(await readTdfPayload($('metaRoundFile').files[0]));
+          if(currentTournament?.id!==tournamentId)throw Error('Tournament changed. Select the file again.');
           if(!data.players.length||!data.pairings.length)throw Error('No Round 1 players and tables recognized.');
           const names=data.players.map(p=>tdfNormalizeName(p.name));
           if(new Set(names).size!==names.length)throw Error('Duplicate player names require manual review.');
@@ -1319,7 +1321,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       };
       $('metaRoundApply').onclick=async()=>{
         if(!['owner','professor'].includes(currentRole)||!pending||pending.tournamentId!==currentTournament?.id)return msg('Preview the file for the selected tournament again.');
-        if(!confirm('Import players and replace internal Round 1 tables?'))return;
+        if(!pending.auto&&!confirm('Import players and replace internal Round 1 tables?'))return;
         const {data,tournamentId}=pending;
         $('metaRoundApply').disabled=true;
         try{
@@ -1331,6 +1333,12 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           pending=null;await loadEntries();renderMetaDeckTables();msg('Round 1 imported. '+rows.length+' new players added. No public round published.');
         }catch(e){msg('Import interrupted: '+e.message+'. Review saved players and tables before retrying.');$('metaRoundApply').disabled=false;}
       };
+      $('metaRoundFile').onchange=async()=>{
+        const input=$('metaRoundFile');if(!input.files.length)return;
+        input.disabled=true;
+        try{await $('metaRoundPreview').onclick();if(pending){pending.auto=true;await $('metaRoundApply').onclick();}}finally{input.disabled=false;input.value='';}
+      };
+      $('metaRoundPreview').hidden=true;$('metaRoundApply').hidden=true;
       let finalPending=null;
       const finalMsg=t=>$('metaFinalMessage').textContent=t;
       updateMetaStepStatus();
@@ -1352,6 +1360,12 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           finalMsg(rows.length+' placements matched. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
         }catch(e){finalMsg(e.message);}
       };
+      $('metaFinalFile').onchange=async()=>{
+        const input=$('metaFinalFile');if(!input.files.length)return;
+        input.disabled=true;
+        try{await $('metaFinalPreview').onclick();}finally{input.disabled=false;input.value='';}
+      };
+      $('metaFinalPreview').hidden=true;
       $('metaManualFinalRows').oninput=()=>{finalPending=null;$('metaFinalApply').disabled=true;finalMsg('Preview manual standings before completing.');};
       $('metaManualFinalPreview').onclick=()=>{
         finalPending=null;$('metaFinalApply').disabled=true;$('metaFinalRows').innerHTML='';
