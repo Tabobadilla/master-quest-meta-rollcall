@@ -386,7 +386,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 #adminNavCard{display:none!important}
 #hubTab.hidden,#onlineTournamentOwnerPanel.hidden{display:none!important}
 </style>
-<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style><style>.brand-pro{display:none}body[data-workspace="full"] .brand-basic{display:none}body[data-workspace="full"] .brand-pro{display:inline}body[data-workspace="full"] #fullAccessNav{display:none!important}</style><style>.pro-beta-badge{display:inline-block;vertical-align:middle;background:#fef3c7;color:#854d0e;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:800;letter-spacing:.5px;line-height:1.2;white-space:nowrap}.tp-hero .pro-beta-badge{font-size:13px;padding:5px 9px}</style><style>body[data-workspace="meta"] :is(#professorSidebar [data-prof-tab],#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#discordTab,#hubTab,#onlineTournamentOwnerPanel,#globalRoundTimerCard,#currentDeadlineArea,.tabs){display:none!important}</style></head>
+<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style><style>.brand-pro{display:none}body[data-workspace="full"] .brand-basic{display:none}body[data-workspace="full"] .brand-pro{display:inline}body[data-workspace="full"] #fullAccessNav{display:none!important}</style><style>.pro-beta-badge{display:inline-block;vertical-align:middle;background:#fef3c7;color:#854d0e;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:800;letter-spacing:.5px;line-height:1.2;white-space:nowrap}.tp-hero .pro-beta-badge{font-size:13px;padding:5px 9px}</style><style>body[data-workspace="meta"] :is(#professorSidebar [data-prof-tab],#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#discordTab,#hubTab,#onlineTournamentOwnerPanel,#globalRoundTimerCard,#currentDeadlineArea,.tabs){display:none!important}</style><style>body[data-role="owner"] #fullAccessNav .prof-icon,body[data-full-access="yes"] #fullAccessNav .prof-icon{font-size:0!important}body[data-role="owner"] #fullAccessNav .prof-icon::after,body[data-full-access="yes"] #fullAccessNav .prof-icon::after{content:"▣";font-size:16px}</style></head>
 <body>
   <header class="top"><div class="qd-brand">
   <div class="qd-brand-copy">
@@ -780,7 +780,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     <button type="button" data-hub-view="meta">Meta</button>
     <button type="button" data-hub-view="tournaments">Tournaments</button>
     <button type="button" data-hub-view="played">Played Against</button>
-    <button type="button" data-hub-view="professors">Professors</button>
+    <button type="button" data-hub-view="professors">Professors</button><button type="button" data-hub-view="beta">Pro Beta Access</button>
     <button type="button" data-hub-view="library">Library</button>
     <button type="button" data-hub-view="system">System</button>
   </div>
@@ -907,7 +907,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
 
   
-  <div id="hubProfessorsPane" class="hub-pane hidden">
+  <div id="hubBetaPane" class="hub-pane hidden"><h3>Tournex Pro Beta Access</h3><p class="muted">Grant or revoke access for active Professor accounts with an assigned store. Master Access is not granted.</p><input id="hubBetaSearch" type="search" placeholder="Search name or email"><button id="hubBetaRefresh" class="btn alt">Refresh accounts</button><div id="hubBetaStatus" role="status"></div><div id="hubBetaList"></div></div><div id="hubProfessorsPane" class="hub-pane hidden">
     <div class="head">
       <div>
         <h3 style="margin:0">Professor Directory</h3>
@@ -1451,6 +1451,26 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         if(req?.status==='approved'){const b=document.createElement('button');b.className='btn';b.textContent='Open Tournex Pro';b.onclick=()=>{document.body.dataset.workspace='full';$('fullAccessPanel').classList.add('hidden');$('metaWorkflowCard').classList.add('hidden');loadTournaments();};target.appendChild(b);}
         if(!req){const b=document.createElement('button');b.className='btn';b.textContent='Request Beta Access';b.onclick=async()=>{b.disabled=true;const result=await sb.from('tournex_full_access').insert({user_id:user.id,status:'pending'});if(result.error){status.textContent=result.error.message;b.disabled=false;}else showFullAccessRequests();};target.appendChild(b);}
       }
+    }
+    async function loadBetaAccounts(){
+      if(currentRole!=='owner')return;
+      const status=$('hubBetaStatus'),list=$('hubBetaList');status.textContent='Loading accounts…';list.replaceChildren();
+      const [p,a,u]=await Promise.all([sb.rpc('owner_list_professors'),sb.from('tournex_full_access').select('*'),sb.auth.getUser()]);
+      if(p.error||a.error||!u.data?.user){status.textContent=p.error?.message||a.error?.message||'Sign in again.';return;}
+      const grants=new Map((a.data||[]).map(x=>[x.user_id,x]));
+      const draw=()=>{list.replaceChildren();const q=$('hubBetaSearch').value.toLowerCase();for(const person of p.data||[]){
+        if(![person.display_name,person.email,person.store_name].join(' ').toLowerCase().includes(q))continue;
+        const grant=grants.get(person.user_id),state=grant?.status||'Not requested',eligible=person.access_status==='active'&&!!person.store_id;
+        const row=document.createElement('div');row.className='tdf-import-card';
+        const name=document.createElement('strong');name.textContent=(person.display_name||person.email)+' — '+state;row.append(name);
+        const info=document.createElement('p');info.textContent=[person.email,person.store_name||'No assigned store',eligible?'Eligible':'Store approval required'].join(' · ');row.append(info);
+        for(const [action,label] of [['approved','Grant Beta Access'],['declined','Decline'],['revoked','Revoke Access']]){
+          if(action==='declined'&&state!=='pending'||action==='revoked'&&state!=='approved'||action==='approved'&&state==='approved')continue;
+          const b=document.createElement('button');b.className='btn alt';b.style.width='auto';b.textContent=label;b.disabled=action==='approved'&&!eligible;
+          b.onclick=async()=>{if(!confirm(label+' for '+person.email+'?'))return;b.disabled=true;const payload={status:action,decided_by:u.data.user.id,decided_at:new Date().toISOString()};const result=grant?await sb.from('tournex_full_access').update(payload).eq('user_id',person.user_id).select('user_id'):await sb.from('tournex_full_access').insert({...payload,user_id:person.user_id}).select('user_id');if(result.error||!result.data?.length){status.textContent=result.error?.message||'No access record changed.';b.disabled=false;return;}await loadBetaAccounts();};row.append(b);
+        }list.append(row);
+      }};
+      status.textContent='Manage Beta permissions for registered Professors.';$('hubBetaSearch').oninput=draw;$('hubBetaRefresh').onclick=loadBetaAccounts;draw();
     }
     async function refreshProNav(){
       let allowed=currentRole==='owner';
@@ -2127,7 +2147,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const tournamentsTab=document.querySelector('[data-hub-view="tournaments"]');
       if(tournamentsTab) tournamentsTab.classList.add('on');
 
-      ['overview','meta','tournaments','played','professors','library','system'].forEach(v=>{
+      ['overview','meta','tournaments','played','professors','beta','library','system'].forEach(v=>{
         const el=$('hub'+v.charAt(0).toUpperCase()+v.slice(1)+'Pane');
         if(el) el.classList.toggle('hidden',v!=='tournaments');
       });
@@ -2649,11 +2669,12 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       document.querySelectorAll('[data-hub-view]').forEach(x=>x.classList.remove('on'));
       b.classList.add('on');
       const view=b.dataset.hubView;
-      ['overview','meta','tournaments','played','professors','library','system'].forEach(v=>{
+      ['overview','meta','tournaments','played','professors','beta','library','system'].forEach(v=>{
         const el=$('hub'+v.charAt(0).toUpperCase()+v.slice(1)+'Pane');
         if(el) el.classList.toggle('hidden',v!==view);
       });
       if(view==='meta'){ populateHubMetaStoreFilter(); populateHubMetaTournamentFilter(); renderHubMetaFromFilters(); }
+      if(view==='beta') await loadBetaAccounts();
       if(view==='played') await loadRibbonTournaments();
       if(view==='professors'){ await loadProfessorDirectory(); await loadOwnerStores(); }
       if(view==='professors'){ await loadProfessorDirectory(); await loadOwnerStores(); }
