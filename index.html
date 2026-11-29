@@ -2774,7 +2774,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const id=n=>n?.getAttribute('userid')||n?.getAttribute('id');
       for(const n of pod.querySelectorAll('subgroups > subgroup > players > player')){
         const key=id(n);if(!refs.has(key))throw Error('Unknown player in All division.');
-        records.set(key,{name:refs.get(key),points:0,played:0,opponents:[]});
+        records.set(key,{name:refs.get(key),points:0,played:0,wins:0,byes:0,beaten:[],opponents:[]});
       }
       if(!records.size)throw Error('No players in All division.');
       for(const round of pod.querySelectorAll('rounds > round')){
@@ -2782,15 +2782,24 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         for(const m of round.querySelectorAll('matches > match')){
           const a=records.get(id(m.querySelector('player1')||m.querySelector('player'))),b=records.get(id(m.querySelector('player2'))),o=Number(m.getAttribute('outcome'));
           if(!a||(!b&&o!==5)||![1,2,3,5].includes(o)||(b&&o===5))throw Error('Unrecognized or incomplete All division match result.');
-          if(o===5){a.points+=3;continue;}
+          if(o===5){a.points+=3;a.byes++;continue;}
           a.played++;b.played++;a.opponents.push(b);b.opponents.push(a);
-          if(o===1)a.points+=3;else if(o===2)b.points+=3;else{a.points++;b.points++;}
+          if(o===1){a.points+=3;a.wins++;a.beaten.push(b);}else if(o===2){b.points+=3;b.wins++;b.beaten.push(a);}else{a.points++;b.points++;}
         }
       }
       const rows=[...records.values()];
-      // Only infer ranks when match points determine them uniquely. Never guess TOM tiebreaks.
-      rows.sort((a,b)=>b.points-a.points);
-      if(rows.some((r,i)=>i>0&&r.points===rows[i-1].points))throw Error('All division has tied match points. Official overall ranks are required to resolve TOM tiebreakers.');
+      const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+      const totalRounds=pod.querySelectorAll('rounds > round').length;
+      for(const r of rows)r.wp=Math.max(.25,Math.min(r.played+r.byes<totalRounds?.75:1,r.wins/Math.max(1,r.played)));
+      for(const r of rows)r.ow=avg(r.opponents.map(o=>o.wp));
+      for(const r of rows)r.oow=avg(r.opponents.map(o=>o.ow));
+      const cmp=(x,y)=>y.points-x.points||Math.round(y.ow*1e10)-Math.round(x.ow*1e10)||Math.round(y.oow*1e10)-Math.round(x.oow*1e10);
+      rows.sort(cmp);
+      for(let i=0;i<rows.length;){
+        let j=i+1;while(j<rows.length&&!cmp(rows[i],rows[j]))j++;
+        if(j-i===2){const a=rows[i],b=rows[i+1];if(b.beaten.includes(a)&&!a.beaten.includes(b)){rows[i]=b;rows[i+1]=a;}}
+        i=j;
+      }
       return rows.map((r,i)=>({name:r.name,standing:i+1}));
     }
 
