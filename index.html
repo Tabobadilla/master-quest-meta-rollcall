@@ -386,7 +386,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 #adminNavCard{display:none!important}
 #hubTab.hidden,#onlineTournamentOwnerPanel.hidden{display:none!important}
 </style>
-<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style><style>.brand-pro{display:none}body[data-workspace="full"] .brand-basic{display:none}body[data-workspace="full"] .brand-pro{display:inline}body[data-workspace="full"] #fullAccessNav{display:none!important}</style><style>.pro-beta-badge{display:inline-block;vertical-align:middle;background:#fef3c7;color:#854d0e;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:800;letter-spacing:.5px;line-height:1.2;white-space:nowrap}.tp-hero .pro-beta-badge{font-size:13px;padding:5px 9px}</style></head>
+<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style><style>.brand-pro{display:none}body[data-workspace="full"] .brand-basic{display:none}body[data-workspace="full"] .brand-pro{display:inline}body[data-workspace="full"] #fullAccessNav{display:none!important}</style><style>.pro-beta-badge{display:inline-block;vertical-align:middle;background:#fef3c7;color:#854d0e;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:800;letter-spacing:.5px;line-height:1.2;white-space:nowrap}.tp-hero .pro-beta-badge{font-size:13px;padding:5px 9px}</style><style>body[data-workspace="meta"] :is(#professorSidebar [data-prof-tab],#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#discordTab,#hubTab,#onlineTournamentOwnerPanel,#globalRoundTimerCard,#currentDeadlineArea,.tabs){display:none!important}</style></head>
 <body>
   <header class="top"><div class="qd-brand">
   <div class="qd-brand-copy">
@@ -1301,6 +1301,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     function openMetaPreview(){
       if(!['owner','professor'].includes(currentRole))return;
       document.body.dataset.workspace='meta';
+      refreshProNav();
       $('fullAccessPanel').classList.add('hidden');
       $('metaWorkflowCard').classList.remove('hidden');
       $('metaStepCreate').onclick=()=>{document.body.dataset.workspace='meta';$('newTournamentToggle').click();document.body.dataset.createWorkspace='meta';};
@@ -1451,10 +1452,20 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         if(!req){const b=document.createElement('button');b.className='btn';b.textContent='Request Beta Access';b.onclick=async()=>{b.disabled=true;const result=await sb.from('tournex_full_access').insert({user_id:user.id,status:'pending'});if(result.error){status.textContent=result.error.message;b.disabled=false;}else showFullAccessRequests();};target.appendChild(b);}
       }
     }
+    async function refreshProNav(){
+      let allowed=currentRole==='owner';
+      if(currentRole==='professor'){
+        const {data:{user}}=await sb.auth.getUser();
+        if(user){const {data,error}=await sb.from('tournex_full_access').select('status').eq('user_id',user.id).maybeSingle();allowed=!error&&data?.status==='approved';}
+      }
+      document.body.dataset.fullAccess=allowed?'yes':'no';
+      const icon=$('fullAccessNav')?.querySelector('.prof-icon');if(icon)icon.textContent=allowed?'▣':'🔒';
+      return allowed;
+    }
     function applyRoleUI(){
       if($('fullAccessNav')){
         $('fullAccessNav').classList.toggle('hidden',!['owner','professor'].includes(currentRole));
-        $('fullAccessNav').onclick=()=>{if(currentRole==='owner'){document.body.dataset.workspace='full';$('fullAccessPanel').classList.add('hidden');$('metaWorkflowCard').classList.add('hidden');loadTournaments();}else showFullAccessRequests();};
+        $('fullAccessNav').onclick=async()=>{if(await refreshProNav()){document.body.dataset.workspace='full';$('fullAccessPanel').classList.add('hidden');$('metaWorkflowCard').classList.add('hidden');document.querySelector('[data-prof-tab="entry"]')?.click();await loadTournaments();}else showFullAccessRequests();};
         if(!['owner','professor'].includes(currentRole))$('fullAccessPanel').classList.add('hidden');
       }
       if($('metaPreviewNav')){
@@ -1463,6 +1474,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       }
       if(currentRole==='owner'){document.body.dataset.workspace='full';}else if(currentRole==='professor'){document.body.dataset.fullAccess='no';openMetaPreview();}else if(currentRole!=='owner')$('metaWorkflowCard')?.classList.add('hidden');
       document.body.dataset.role=currentRole||'';
+      refreshProNav();
       const label = currentRole === 'owner'
         ? 'Owner'
         : currentRole === 'professor'
@@ -3356,7 +3368,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
       if(error||version!==tournamentSelectionVersion) return;
 
-      const d=(data||[]).filter(t=>currentRole==='owner'?true:currentRole!=='professor'||(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'&&t.store_id===currentStoreId&&document.body.dataset.fullAccess==='yes'));
+      const d=(data||[]).filter(t=>currentRole==='owner'?(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'):currentRole!=='professor'||(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'&&t.store_id===currentStoreId&&document.body.dataset.fullAccess==='yes'));
 
       $('tournamentSelect').innerHTML=
         '<option value="">Select tournament...</option>'+
