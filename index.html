@@ -2198,7 +2198,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('tournamentStoreSelect').innerHTML='<option value="">Choose store...</option>'+
         availableStores.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
 
-      if(currentRole==='professor'){
+      if(currentRole==='professor' && $('newTournament').dataset.mode!=='meta'){
         $('tournamentStoreSelect').value=currentStoreId||'';
         $('tournamentStoreSelect').disabled=true;
       }else{
@@ -3328,7 +3328,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
       if(error||version!==tournamentSelectionVersion) return;
 
-      const d=(data||[]).filter(t=>currentRole==='owner'?true:currentRole!=='professor'||(t.store_id===currentStoreId&&(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':document.body.dataset.fullAccess==='yes')));
+      const d=(data||[]).filter(t=>currentRole==='owner'?true:currentRole!=='professor'||(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'&&t.store_id===currentStoreId&&document.body.dataset.fullAccess==='yes'));
 
       $('tournamentSelect').innerHTML=
         '<option value="">Select tournament...</option>'+
@@ -3394,6 +3394,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     $('newTournamentToggle').onclick=()=>{
       $('newTournament').dataset.mode=document.body.dataset.workspace==='meta'?'meta':'full';
       editingTournamentId=null;
+      populateTournamentStoreSelector();
+      if($('newTournament').dataset.mode==='meta')$('tournamentStoreSelect').value='';
       $('deleteEditTournament').classList.add('hidden');
       $('newTournamentTitle').textContent='Create New Tournament';
       $('createTournament').textContent='Create Tournament';
@@ -3406,9 +3408,10 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(!currentTournament)return alert('Select a tournament first.');
       const t=currentTournament;
       $('newTournament').dataset.mode=t.workspace_mode==='meta'?'meta':'full';
-      if(currentRole==='professor' && t.store_id!==currentStoreId)return alert('You can only edit tournaments for your assigned store.');
+      populateTournamentStoreSelector();
+      if(currentRole==='professor' && t.workspace_mode!=='meta' && t.store_id!==currentStoreId)return alert('You can only edit tournaments for your assigned store.');
       editingTournamentId=t.id;
-      $('deleteEditTournament').classList.toggle('hidden',!(currentRole==='owner'||(currentRole==='professor'&&t.workspace_mode==='meta'&&t.store_id===currentStoreId)));
+      $('deleteEditTournament').classList.toggle('hidden',!(currentRole==='owner'||(currentRole==='professor'&&t.workspace_mode==='meta')));
       $('newTournamentTitle').textContent='Edit Tournament';
       $('createTournament').textContent='Save Tournament Changes';
       $('eventName').value=t.event_name||'';
@@ -3426,7 +3429,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     };
     $('deleteEditTournament').onclick=async()=>{
       const t=currentTournament,id=editingTournamentId,btn=$('deleteEditTournament');
-      if(!id||t?.id!==id||!(currentRole==='owner'||(currentRole==='professor'&&t.workspace_mode==='meta'&&t.store_id===currentStoreId)))return alert('Tournament deletion is not permitted.');
+      if(!id||t?.id!==id||!(currentRole==='owner'||(currentRole==='professor'&&t.workspace_mode==='meta')))return alert('Tournament deletion is not permitted.');
       if(!confirm('Delete '+t.event_name+' — '+t.event_date+'?'))return;
       if(!confirm('Final confirmation: permanently delete this tournament, all its players, decks and standings? This cannot be undone.'))return;
       btn.disabled=true;
@@ -3460,7 +3463,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(!isMeta&&(!Number.isFinite(entry_fee)||entry_fee<0)) return alert('Enter a valid tournament entry price.');
       if(!store) return alert('Choose a store.');
 
-      if(currentRole==='professor' && store.id!==currentStoreId){
+      if(!isMeta && currentRole==='professor' && store.id!==currentStoreId){
         return alert('Professors can only create tournaments for their assigned store.');
       }
 
