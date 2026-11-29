@@ -1254,6 +1254,17 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       target.innerHTML=html||'<div class="muted">Import Round 1 or add players manually to begin assigning decks.</div>';
       $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
       enhanceMetaSpritePickers(target);
+      const updateDeckReminder=row=>{
+        const e=entries.find(x=>String(x.id)===row.dataset.entry);
+        const note=row.querySelector('.meta-unsaved-note');
+        if(!e||!note)return;
+        note.hidden=row.querySelector('.meta-main').value===String(e.main_option_id||'')&&row.querySelector('.meta-support').value===String(e.support_option_id||'');
+      };
+      target.querySelectorAll('.meta-deck-player').forEach(row=>{
+        const note=document.createElement('div');note.className='meta-unsaved-note';note.hidden=true;note.setAttribute('role','status');note.style.cssText='margin-top:8px;color:#92400e;font-size:13px;font-weight:700';note.textContent='⚠ Deck changes are not saved. Please click Save Deck.';
+        row.querySelector('.meta-save-status').before(note);
+        row.addEventListener('change',event=>{if(event.target.matches('.meta-main,.meta-support')){row.querySelector('.meta-save-status').textContent='';updateDeckReminder(row);}});
+      });
       target.querySelectorAll('.meta-delete').forEach(btn=>btn.onclick=async()=>{
         const row=btn.closest('.meta-deck-player'),status=row.querySelector('.meta-save-status');
         const e=entries.find(x=>String(x.id)===row.dataset.entry);
@@ -1281,6 +1292,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           const e=entries.find(x=>String(x.id)===row.dataset.entry);
           if(e){e.main_option_id=main;e.support_option_id=support||null;}
           status.textContent='Deck saved.';
+          updateDeckReminder(row);updateMetaStepStatus();
           $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
         }catch(e){status.textContent=e.message;}finally{btn.disabled=false;}
       });
