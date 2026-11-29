@@ -386,7 +386,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 #adminNavCard{display:none!important}
 #hubTab.hidden,#onlineTournamentOwnerPanel.hidden{display:none!important}
 </style>
-<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style></head>
+<style>body[data-role="professor"][data-workspace="meta"] :is(#entryTab,#addedPlayersCard,#pairingsTab,#standingsTab,#judgeTab,#globalRoundTimerCard,#currentDeadlineArea,.tabs,[data-prof-tab="entry"],[data-prof-tab="pairings"],[data-prof-tab="standings"],[data-prof-tab="judge"]){display:none!important}</style><style>#newTournament[data-mode="meta"] .meta-advanced-field{display:none!important}</style><style>.meta-sprite-picker{position:relative;min-width:0}.meta-sprite-picker [hidden],#metaDeckTables select[hidden],#metaManualDecks select[hidden]{display:none!important}.meta-sprite-toggle,.meta-sprite-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:white;color:#18382c;border:1px solid #c8d9cf;border-radius:8px;padding:8px;min-height:44px;cursor:pointer}.meta-sprite-toggle span:last-child{margin-left:auto}.meta-sprite-picker img.player-inline-sprite{width:36px;height:36px;object-fit:contain;flex:none}.meta-sprite-panel{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:50;background:white;border:1px solid #c8d9cf;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}.meta-sprite-results{max-height:280px;overflow:auto;margin-top:6px}.meta-sprite-choice{border:0;border-radius:5px}.meta-sprite-choice:hover,.meta-sprite-choice[aria-pressed=true]{background:#e3f2e9}.meta-sprite-panel input{width:100%;box-sizing:border-box}</style><style>.brand-pro{display:none}body[data-workspace="full"] .brand-basic{display:none}body[data-workspace="full"] .brand-pro{display:inline}body[data-workspace="full"] #fullAccessNav{display:none!important}</style></head>
 <body>
   <header class="top"><div class="qd-brand">
   <div class="qd-brand-copy">
@@ -460,11 +460,11 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     <main id="app" class="hidden">
       <button id="professorMobileToggle" type="button" aria-label="Open professor navigation">☰ &nbsp; Professor Menu</button>
       <aside id="professorSidebar" aria-label="Professor navigation">
-        <div class="prof-side-brand">◉ TOURNEX<small>PROFESSOR WORKSPACE</small></div>
+        <div class="prof-side-brand"><span class="brand-basic">◉ TOURNEX</span><span class="brand-pro">◉ TOURNEX PRO</span><small>PROFESSOR WORKSPACE</small></div>
         <nav>
           <button class="prof-nav-btn" type="button" id="metaPreviewNav"><span class="prof-icon">▥</span><span class="prof-nav-label">Meta Tracker</span></button>
           <button class="prof-nav-btn hidden" type="button" id="fullAccessNav"><span class="prof-icon">🔒</span><span class="prof-nav-label">Tournex Pro</span></button>
-          <button class="prof-nav-btn active" type="button" data-prof-tab="entry"><span class="prof-icon">⌂</span><span class="prof-nav-label">Dashboard / Players</span></button>
+          <button class="prof-nav-btn active" type="button" data-prof-tab="entry"><span class="prof-icon">⌂</span><span class="prof-nav-label"><span class="brand-basic">Dashboard / Players</span><span class="brand-pro">Pro Dashboard / Players</span></span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="pairings"><span class="prof-icon">⚔</span><span class="prof-nav-label">Pairings</span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="standings"><span class="prof-icon">▥</span><span class="prof-nav-label">Standings</span></button>
           <button class="prof-nav-btn" type="button" data-prof-tab="judge"><span class="prof-icon">⚑</span><span class="prof-nav-label">Judge Tools &amp; Timer</span></button>
@@ -1454,14 +1454,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     function applyRoleUI(){
       if($('fullAccessNav')){
         $('fullAccessNav').classList.toggle('hidden',!['owner','professor'].includes(currentRole));
-        $('fullAccessNav').onclick=showFullAccessRequests;
+        $('fullAccessNav').onclick=()=>{if(currentRole==='owner'){document.body.dataset.workspace='full';$('fullAccessPanel').classList.add('hidden');$('metaWorkflowCard').classList.add('hidden');loadTournaments();}else showFullAccessRequests();};
         if(!['owner','professor'].includes(currentRole))$('fullAccessPanel').classList.add('hidden');
       }
       if($('metaPreviewNav')){
         $('metaPreviewNav').classList.toggle('hidden',!['owner','professor'].includes(currentRole));
         $('metaPreviewNav').onclick=()=>{openMetaPreview();loadTournaments();};
       }
-      if(currentRole==='professor'){document.body.dataset.fullAccess='no';openMetaPreview();}else if(currentRole!=='owner')$('metaWorkflowCard')?.classList.add('hidden');
+      if(currentRole==='owner'){document.body.dataset.workspace='full';}else if(currentRole==='professor'){document.body.dataset.fullAccess='no';openMetaPreview();}else if(currentRole!=='owner')$('metaWorkflowCard')?.classList.add('hidden');
       document.body.dataset.role=currentRole||'';
       const label = currentRole === 'owner'
         ? 'Owner'
