@@ -794,13 +794,13 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         <select id="hubDateRange">
           <option value="month">This Month</option>
           <option value="30">Last 30 Days</option>
-          <option value="all">All Time</option>
+          <option value="all" selected>All Time</option>
         </select>
       </div>
       <div></div><div></div>
     </div>
 
-    <div id="hubKpis" class="hub-kpi-grid"></div>
+    <button type="button" class="btn alt" id="hubRefreshAll">Refresh all stores and tournaments</button><div id="hubKpis" class="hub-kpi-grid"></div>
 
     <div class="hub-section">
       <h3 style="margin:0">Needs Attention</h3>
@@ -1892,7 +1892,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           '<div>'+
             '<div class="hub-tournament-title">'+esc(tour.event_name)+'</div>'+
             '<div class="muted"><b>Store:</b> '+esc(store)+'</div>'+
-            '<div class="muted">'+esc(tour.event_date)+(tour.location?' • '+esc(tour.location):'')+' • '+esc(tour.status||'')+'</div>'+
+            '<div class="muted">'+esc(tour.event_date)+(tour.location?' • '+esc(tour.location):'')+' • '+esc(tour.status||'')+' • '+(tour.workspace_mode==='meta'?'Meta Tracker':'Tournex Pro')+'</div>'+
           '</div>'+
         '</div>'+
         '<div class="hub-mini-grid">'+
@@ -1901,7 +1901,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           '<div class="hub-mini"><b>'+s.paper+'</b><span>PAPER SUBMITTED</span></div>'+
           '<div class="hub-mini"><b>'+s.missing+'</b><span>NO DECKLIST</span></div>'+
           '<div class="hub-mini"><b>'+s.verified+'</b><span>VERIFIED</span></div>'+
-          '<div class="hub-mini"><b>'+s.checked+'</b><span>CHECKED IN</span></div>'+
+          '<div class="hub-mini"><b>'+s.checked+'</b><span>CHECKED IN</span></div>'+ '<div class="hub-mini"><b>'+rows.filter(e=>e.main_option_id).length+'/'+rows.length+'</b><span>META DECKS</span></div>'+ '<div class="hub-mini"><b>'+rows.filter(e=>Number(e.standing)>0).length+'/'+rows.length+'</b><span>FINAL PLACEMENTS</span></div>'+
         '</div>'+
         '<div class="hub-card-actions">'+
           '<button type="button" class="btn hub-open-tournament" data-id="'+tour.id+'" onclick="window.__mqOpenHubTournament(this.dataset.id)">Open Tournament</button>'+
@@ -2139,6 +2139,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
 
     async function openHubTournament(id){
+      if(currentRole!=='owner')return;
+      await loadMasterHub();
       const tour=hubTournaments.find(t=>t.id===id);
       if(!tour) return;
 
@@ -2164,14 +2166,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       $('hubTournamentDetailContent').innerHTML=
         '<div class="head"><div><h3 style="margin:0">'+esc(tour.event_name)+'</h3>'+
         '<div class="muted"><b>Store:</b> '+esc(tour.store_name||'Unassigned Store')+'</div>'+
-        '<div class="muted">'+esc(tour.event_date)+(tour.location?' • '+esc(tour.location):'')+' • '+esc(tour.status||'')+'</div></div></div>'+
+        '<div class="muted">'+esc(tour.event_date)+(tour.location?' • '+esc(tour.location):'')+' • '+esc(tour.status||'')+' • '+(tour.workspace_mode==='meta'?'Meta Tracker':'Tournex Pro')+'</div></div></div>'+
         '<div class="hub-mini-grid">'+
           '<div class="hub-mini"><b>'+s.trainers+'</b><span>TRAINERS</span></div>'+
           '<div class="hub-mini"><b>'+s.digital+'</b><span>DIGITAL</span></div>'+
           '<div class="hub-mini"><b>'+s.paper+'</b><span>PAPER SUBMITTED</span></div>'+
           '<div class="hub-mini"><b>'+s.missing+'</b><span>NO DECKLIST</span></div>'+
           '<div class="hub-mini"><b>'+s.verified+'</b><span>VERIFIED</span></div>'+
-          '<div class="hub-mini"><b>'+s.checked+'</b><span>CHECKED IN</span></div>'+
+          '<div class="hub-mini"><b>'+s.checked+'</b><span>CHECKED IN</span></div>'+ '<div class="hub-mini"><b>'+rows.filter(e=>e.main_option_id).length+'/'+rows.length+'</b><span>META DECKS</span></div>'+ '<div class="hub-mini"><b>'+rows.filter(e=>Number(e.standing)>0).length+'/'+rows.length+'</b><span>FINAL PLACEMENTS</span></div>'+
         '</div>'+
         '<div class="hub-section"><h3 style="margin:0">Player Roster</h3>'+
           '<div style="margin-top:8px">'+(rows.length?rows.map(e=>{
@@ -2201,19 +2203,18 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     }
     window.__mqOpenHubTournament = openHubTournament;
 
+    $('hubRefreshAll').onclick=()=>loadMasterHub();
     async function loadMasterHub(){
       if(currentRole!=='owner') return;
 
-      const [{data:tours,error:tErr},{data:allEntries,error:eErr}] = await Promise.all([
-        sb.from('tournaments').select('*').order('event_date',{ascending:false}),
-        sb.from('entries').select('id,tournament_id,player_name,main_option_id,support_option_id,standing,decklist_method,decklist_verified,check_in_status,owner_played_against,created_at')
-      ]);
-
-      if(tErr) return showMsg('hubMsg',tErr.message,'bad');
-      if(eErr) return showMsg('hubMsg',eErr.message,'bad');
-
-      hubTournaments=tours||[];
-      hubEntries=allEntries||[];
+      const readAll=async(table,columns)=>{const rows=[];for(let offset=0;;offset+=500){const {data,error}=await sb.from(table).select(columns).order('id').range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if((data||[]).length<500)return rows;}};
+      try{
+        const [tours,allEntries]=await Promise.all([readAll('tournaments','*'),readAll('entries','id,tournament_id,player_name,main_option_id,support_option_id,standing,decklist_method,decklist_verified,check_in_status,owner_played_against,created_at')]);
+        if(currentRole!=='owner')return;
+        hubTournaments=tours.sort((a,b)=>String(b.event_date).localeCompare(String(a.event_date)));
+        hubEntries=allEntries;
+        showMsg('hubMsg','','');
+      }catch(e){showMsg('hubMsg',esc(e.message||'Unable to refresh tournament data'),'bad');return;}
       // Resolve historical deck IDs independently of the active registration catalog.
       // Never reactivate inactive options just to display old tournament results.
       const usedIds=[...new Set(hubEntries.flatMap(e=>[e.main_option_id,e.support_option_id]).filter(Boolean).map(String))];
