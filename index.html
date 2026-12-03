@@ -780,7 +780,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     <button type="button" data-hub-view="meta">Meta</button>
     <button type="button" data-hub-view="tournaments">Tournaments</button>
     
-    <button type="button" data-hub-view="professors">Professors</button><button type="button" data-hub-view="beta">Pro Beta Access</button>
+    <button type="button" data-hub-view="professors">Professors</button><button type="button" data-hub-view="beta">Pro Beta Access</button><button type="button" data-hub-view="notifications">Notifications</button>
     <button type="button" data-hub-view="library">Library</button>
     <button type="button" data-hub-view="system">System</button>
   </div>
@@ -907,7 +907,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
 
   
-  <div id="hubBetaPane" class="hub-pane hidden"><h3>Tournex Pro Beta Access</h3><p class="muted">Grant or revoke access for active Professor accounts with an assigned store. Master Access is not granted.</p><input id="hubBetaSearch" type="search" placeholder="Search name or email"><button id="hubBetaRefresh" class="btn alt">Refresh accounts</button><div id="hubBetaStatus" role="status"></div><div id="hubBetaList"></div></div><div id="hubProfessorsPane" class="hub-pane hidden">
+  <div id="hubNotificationsPane" class="hub-pane hidden"><h3>Owner Notification Center</h3><p>Activity across all stores. Phone push delivery is not configured yet.</p><button id="ownerNoticeRefresh" class="btn alt">Refresh notifications</button><div id="ownerNoticeHistory" role="status"></div></div><div id="hubBetaPane" class="hub-pane hidden"><h3>Tournex Pro Beta Access</h3><p class="muted">Grant or revoke access for active Professor accounts with an assigned store. Master Access is not granted.</p><input id="hubBetaSearch" type="search" placeholder="Search name or email"><button id="hubBetaRefresh" class="btn alt">Refresh accounts</button><div id="hubBetaStatus" role="status"></div><div id="hubBetaList"></div></div><div id="hubProfessorsPane" class="hub-pane hidden">
     <div class="head">
       <div>
         <h3 style="margin:0">Professor Directory</h3>
@@ -1392,7 +1392,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           const mapped=rows.map(r=>{const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(r.name));return {...r,entry:matches.length===1?matches[0]:null};});
           $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
           if(mapped.some(r=>!r.entry)||new Set(mapped.map(r=>r.entry.id)).size!==mapped.length||mapped.length!==entries.length)throw Error('Roster mismatch. Review player names and ensure all players have final placements before completing.');
-          finalPending={tournamentId,rows:mapped.map(r=>({id:r.entry.id,standing:r.standing}))};
+          finalPending={method:'tdf',tournamentId,rows:mapped.map(r=>({id:r.entry.id,standing:r.standing}))};
           finalMsg(rows.length+' placements matched. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
         }catch(e){finalMsg(e.message,true);}
       };
@@ -1411,7 +1411,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           if($('metaManualFinalRows').dataset.tournament!==String(currentTournament.id)||rows.length!==entries.length||rows.some(r=>!entries.some(e=>String(e.id)===r.id)||!Number.isInteger(r.standing)||r.standing<1||r.standing>entries.length)||new Set(rows.map(r=>r.id)).size!==rows.length||new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Assign every player a unique overall rank from 1 to '+entries.length+'.');
           rows.sort((a,b)=>a.standing-b.standing);
           $('metaFinalRows').innerHTML=rows.map(r=>{const e=entries.find(e=>String(e.id)===r.id);return '<div class="tdf-row"><b>'+r.standing+' — '+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'</div>';}).join('');
-          finalPending={tournamentId:currentTournament.id,rows};finalMsg('Manual standings ready. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
+          finalPending={method:'manual',tournamentId:currentTournament.id,rows};finalMsg('Manual standings ready. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
         }catch(e){finalMsg(e.message,true);}
       };
       $('metaFinalApply').onclick=async()=>{
@@ -1421,7 +1421,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         try{
           const clear=await sb.from('entries').update({standing:null}).eq('tournament_id',tournamentId);if(clear.error)throw clear.error;
           for(const r of rows){const {data,error}=await sb.from('entries').update({standing:r.standing}).eq('id',r.id).eq('tournament_id',tournamentId).select('id');if(error)throw error;if(!data?.length)throw Error('Player not updated.');}
-          const {data,error}=await sb.from('tournaments').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',tournamentId).select('id');if(error)throw error;if(!data?.length)throw Error('Tournament not updated.');
+          const {data,error}=await sb.from('tournaments').update({status:'completed',completed_at:new Date().toISOString(),final_submission_method:finalPending.method}).eq('id',tournamentId).select('id');if(error)throw error;if(!data?.length)throw Error('Tournament not updated.');
           finalPending=null;if(currentTournament?.id===tournamentId){currentTournament.status='completed';await loadEntries();updateMetaStepStatus();}finalMsg('Final standings saved. Tournament completed.');
         }catch(e){finalMsg('Save interrupted: '+e.message+'. Review standings before retrying.',true);$('metaFinalApply').disabled=false;}
       };
@@ -1452,6 +1452,15 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         if(!req){const b=document.createElement('button');b.className='btn';b.textContent='Request Beta Access';b.onclick=async()=>{b.disabled=true;const result=await sb.from('tournex_full_access').insert({user_id:user.id,status:'pending'});if(result.error){status.textContent=result.error.message;b.disabled=false;}else showFullAccessRequests();};target.appendChild(b);}
       }
     }
+    async function loadOwnerNotifications(){
+      if(currentRole!=='owner')return;
+      const el=$('ownerNoticeHistory');el.textContent='Loading…';
+      const {data,error}=await sb.from('owner_notifications').select('event_type,message,created_at').order('id',{ascending:false}).limit(100);
+      if(error){el.textContent=error.message;return;}
+      const labels={account:'New account registered',store:'New store registered',tournament:'New tournament created',final_tdf:'Final standings — TDF',final_manual:'Final standings — Manual',final_unknown:'Final standings submitted',beta:'Pro Beta access requested',deleted:'Tournament deleted'};
+      el.replaceChildren();for(const item of data||[]){const row=document.createElement('div');row.className='tdf-import-card';const title=document.createElement('strong');title.textContent=labels[item.event_type]||item.event_type;const body=document.createElement('p');body.textContent=item.message+' · '+new Date(item.created_at).toLocaleString();row.append(title,body);el.append(row);}if(!data?.length)el.textContent='No new activity recorded yet.';
+    }
+    $('ownerNoticeRefresh').onclick=loadOwnerNotifications;
     async function loadBetaAccounts(){
       if(currentRole!=='owner')return;
       const status=$('hubBetaStatus'),list=$('hubBetaList');status.textContent='Loading accounts…';list.replaceChildren();
@@ -2149,7 +2158,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const tournamentsTab=document.querySelector('[data-hub-view="tournaments"]');
       if(tournamentsTab) tournamentsTab.classList.add('on');
 
-      ['overview','meta','tournaments','played','professors','beta','library','system'].forEach(v=>{
+      ['overview','meta','tournaments','played','professors','beta','notifications','library','system'].forEach(v=>{
         const el=$('hub'+v.charAt(0).toUpperCase()+v.slice(1)+'Pane');
         if(el) el.classList.toggle('hidden',v!=='tournaments');
       });
@@ -2670,11 +2679,12 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       document.querySelectorAll('[data-hub-view]').forEach(x=>x.classList.remove('on'));
       b.classList.add('on');
       const view=b.dataset.hubView;
-      ['overview','meta','tournaments','played','professors','beta','library','system'].forEach(v=>{
+      ['overview','meta','tournaments','played','professors','beta','notifications','library','system'].forEach(v=>{
         const el=$('hub'+v.charAt(0).toUpperCase()+v.slice(1)+'Pane');
         if(el) el.classList.toggle('hidden',v!==view);
       });
       if(view==='meta'){ populateHubMetaStoreFilter(); populateHubMetaTournamentFilter(); renderHubMetaFromFilters(); }
+      if(view==='notifications') await loadOwnerNotifications();
       if(view==='beta') await loadBetaAccounts();
       if(view==='played') await loadRibbonTournaments();
       if(view==='professors'){ await loadProfessorDirectory(); await loadOwnerStores(); }
@@ -3971,7 +3981,7 @@ $('addPlayer').onclick = async () => {
           if(error) throw error;
         }
         const {error:tErr}=await sb.from('tournaments').update({
-          status:'completed',completed_at:new Date().toISOString()
+          status:'completed',completed_at:new Date().toISOString(),final_submission_method:'tdf'
         }).eq('id',currentTournament.id);
         if(tErr) throw tErr;
 
@@ -4014,7 +4024,7 @@ $('addPlayer').onclick = async () => {
           return;
         }
       }
-      const completion=await sb.from('tournaments').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',currentTournament.id).select('id,status,completed_at').single();
+      const completion=await sb.from('tournaments').update({status:'completed',completed_at:new Date().toISOString(),final_submission_method:'manual'}).eq('id',currentTournament.id).select('id,status,completed_at').single();
       if(completion.error||!completion.data)return showMsg('standingMsg',completion.error?.message||'Tournament completion was not saved.','bad');
       Object.assign(currentTournament,completion.data);
       standingsDirty=false;
