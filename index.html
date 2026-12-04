@@ -3404,18 +3404,18 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const previousId=preferredId||currentTournament?.id;
       const {data,error}=await sb.from('tournaments')
         .select('*')
-        .order('event_date',{ascending:false});
+        .order('created_at',{ascending:false});
 
       if(error||version!==tournamentSelectionVersion) return;
 
-      const d=(data||[]).filter(t=>currentRole==='owner'?(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'):currentRole!=='professor'||(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'&&t.store_id===currentStoreId&&document.body.dataset.fullAccess==='yes'));
+      const d=(data||[]).filter(t=>currentRole==='owner'?true:currentRole!=='professor'||(document.body.dataset.workspace==='meta'?t.workspace_mode==='meta':t.workspace_mode==='full'&&t.store_id===currentStoreId&&document.body.dataset.fullAccess==='yes'));
 
       $('tournamentSelect').innerHTML=
         '<option value="">Select tournament...</option>'+
         d.map(t=>{
           const store=(t.store_name||'Unassigned Store').trim();
           return '<option value="'+t.id+'">'+
-            esc(store)+' — '+esc(t.event_name)+' — '+t.event_date+
+            esc(store)+' — '+esc(t.event_name)+' — '+t.event_date+(currentRole==='owner'?' — '+(t.workspace_mode==='meta'?'Meta Tracker':'Pro'):'')+
           '</option>';
         }).join('');
 
