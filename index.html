@@ -5046,8 +5046,28 @@ setTimeout(loadPickerOptions, 600);
    const opened=sidebar.classList.toggle('mobile-open');
    mobile.setAttribute('aria-expanded',String(opened));
  });
- if(collapse)collapse.addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
- document.addEventListener('keydown',e=>{if(e.key==='Escape')sidebar.classList.remove('mobile-open');});
+ const mobileLayout=window.matchMedia('(max-width:850px)');
+ function closeMobileSidebar(){
+   sidebar.classList.remove('mobile-open');
+   if(mobile)mobile.setAttribute('aria-expanded','false');
+ }
+ function syncCollapseLabel(){
+   if(!collapse)return;
+   const compact=sidebar.classList.contains('collapsed');
+   const label=mobileLayout.matches?'Close sidebar':compact?'Expand sidebar':'Collapse sidebar';
+   collapse.setAttribute('aria-label',label);
+   collapse.title=label;
+   collapse.querySelector('.prof-nav-label').textContent=label;
+   collapse.querySelector('.prof-icon').textContent=mobileLayout.matches?'×':compact?'⇥':'⇤';
+ }
+ if(collapse)collapse.addEventListener('click',()=>{
+   if(mobileLayout.matches){closeMobileSidebar();if(mobile)mobile.focus();}
+   else sidebar.classList.toggle('collapsed');
+   syncCollapseLabel();
+ });
+ mobileLayout.addEventListener('change',()=>{closeMobileSidebar();syncCollapseLabel();});
+ syncCollapseLabel();
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sidebar.classList.contains('mobile-open')){closeMobileSidebar();if(mobile)mobile.focus();}});
  document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>markActive(b.dataset.tab,false)));
  document.querySelectorAll('#adminNavCard [data-admin-tab]').forEach(b=>b.addEventListener('click',()=>markActive(b.dataset.adminTab,true)));
 })();
