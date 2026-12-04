@@ -2213,16 +2213,23 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     window.__mqOpenHubTournament = openHubTournament;
 
     $('hubRefreshAll').onclick=()=>loadMasterHub();
+    let hubRefreshBusy=false;
+    setInterval(async()=>{if(currentRole!=='owner'||document.hidden||hubRefreshBusy)return;const tab=document.querySelector('[data-admin-tab="hub"].on');if(!tab)return;hubRefreshBusy=true;try{await loadMasterHub();}finally{hubRefreshBusy=false;}},15000);
     async function loadMasterHub(){
       if(currentRole!=='owner') return;
 
       const readAll=async(table,columns)=>{const rows=[];for(let offset=0;;offset+=500){const {data,error}=await sb.from(table).select(columns).order('id').range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if((data||[]).length<500)return rows;}};
       try{
-        const [tours,allEntries]=await Promise.all([readAll('tournaments','*'),readAll('entries','id,tournament_id,player_name,main_option_id,support_option_id,standing,decklist_method,decklist_verified,check_in_status,owner_played_against,created_at')]);
+        const tours=await readAll('tournaments','*');
         if(currentRole!=='owner')return;
-        hubTournaments=tours.sort((a,b)=>String(b.event_date).localeCompare(String(a.event_date)));
-        hubEntries=allEntries;
+        hubTournaments=tours.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+        renderMasterHub();
         showMsg('hubMsg','','');
+        try{
+          const allEntries=await readAll('entries','id,tournament_id,player_name,main_option_id,support_option_id,standing,decklist_method,decklist_verified,check_in_status,owner_played_against,created_at');
+          if(currentRole!=='owner')return;
+          hubEntries=allEntries;
+        }catch(e){showMsg('hubMsg','Tournaments loaded; player details could not refresh: '+esc(e.message),'bad');}
       }catch(e){showMsg('hubMsg',esc(e.message||'Unable to refresh tournament data'),'bad');return;}
       // Resolve historical deck IDs independently of the active registration catalog.
       // Never reactivate inactive options just to display old tournament results.
@@ -2683,6 +2690,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const el=$('hub'+v.charAt(0).toUpperCase()+v.slice(1)+'Pane');
         if(el) el.classList.toggle('hidden',v!==view);
       });
+      if(view==='tournaments'||view==='overview'||view==='meta') await loadMasterHub();
       if(view==='meta'){ populateHubMetaStoreFilter(); populateHubMetaTournamentFilter(); renderHubMetaFromFilters(); }
       if(view==='notifications') await loadOwnerNotifications();
       if(view==='beta') await loadBetaAccounts();
