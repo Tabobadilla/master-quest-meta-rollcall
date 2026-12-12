@@ -1390,10 +1390,10 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           if(!rows.length)throw Error('No final standings recognized.');
           if(new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Duplicate overall placements in All division require review.');
           const mapped=rows.map(r=>{const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(r.name));return {...r,entry:matches.length===1?matches[0]:null};});
-          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.calculated?'<span class="muted">'+r.wins+'-'+r.losses+'-'+r.ties+' · '+r.points+' pts · OWP '+(r.owp*100).toFixed(2)+'% · OOWP '+(r.oowp*100).toFixed(2)+'%</span> ':'')+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
+          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
           if(mapped.some(r=>!r.entry)||new Set(mapped.map(r=>r.entry.id)).size!==mapped.length||mapped.length!==entries.length)throw Error('Roster mismatch. Review player names and ensure all players have final placements before completing.');
           finalPending={method:'tdf',tournamentId,rows:mapped.map(r=>({id:r.entry.id,standing:r.standing}))};
-          finalMsg(rows.length+' overall placements matched. Existing decks will be preserved.'+(rows.some(r=>r.calculated)?' Calculated from Swiss results; review against TOM before saving. Outcome 8, if present, is treated as unplayed.':''));$('metaFinalApply').disabled=false;
+          finalMsg(rows.length+' overall placements matched. Existing decks will be preserved.'+(rows.some(r=>r.calculated)?' Review calculated placements before saving.':''));$('metaFinalApply').disabled=false;
         }catch(e){finalMsg(e.message,true);}
       };
       $('metaFinalFile').onchange=async()=>{
@@ -2839,16 +2839,17 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     function metaAllStandings(doc,refs){
       const explicit=[...doc.querySelectorAll('tournament > standings > pod[category="10"][type="finished"] > player')];
       if(explicit.length)return explicit.map(n=>({name:refs.get(n.getAttribute('id')||n.getAttribute('userid')),standing:Number(n.getAttribute('place'))}));
-      const pods=[...doc.querySelectorAll('tournament > pods > pod[category="10"]')];
-      if(pods.length!==1)throw Error('No single All division pod found. Export overall standings from TOM.');
-      const pod=pods[0], records=new Map();
+      const allPods=[...doc.querySelectorAll('tournament > pods > pod[category="10"]')];
+      const pods=allPods.length?allPods:[...doc.querySelectorAll('tournament > pods > pod')];
+      if(!pods.length)throw Error('No tournament match pods found.');
+      const records=new Map();
       const id=n=>n?.getAttribute('userid')||n?.getAttribute('id');
-      for(const n of pod.querySelectorAll('subgroups > subgroup > players > player')){
+      for(const n of pods.flatMap(pod=>[...pod.querySelectorAll('subgroups > subgroup > players > player')])){
         const key=id(n);if(!refs.has(key))throw Error('Unknown player in All division.');
         records.set(key,{name:refs.get(key),points:0,played:0,wins:0,byes:0,beaten:[],opponents:[]});
       }
       if(!records.size)throw Error('No players in All division.');
-      for(const round of pod.querySelectorAll('rounds > round')){
+      for(const round of pods.flatMap(pod=>[...pod.querySelectorAll('rounds > round')])){
         if(round.getAttribute('type')!=='2')throw Error('All division includes non-Swiss rounds; export overall standings from TOM.');
         for(const m of round.querySelectorAll('matches > match')){
           const a=records.get(id(m.querySelector('player1')||m.querySelector('player'))),b=records.get(id(m.querySelector('player2'))),o=Number(m.getAttribute('outcome'));
@@ -2862,7 +2863,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       }
       const rows=[...records.values()];
       const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-      const totalRounds=pod.querySelectorAll('rounds > round').length;
+      const totalRounds=Math.max(...pods.map(pod=>pod.querySelectorAll('rounds > round').length));
       for(const r of rows)r.wp=Math.max(.25,Math.min(r.played+r.byes<totalRounds?.75:1,r.wins/Math.max(1,r.played)));
       for(const r of rows)r.ow=avg(r.opponents.map(o=>o.wp));
       for(const r of rows)r.oow=avg(r.opponents.map(o=>o.ow));
