@@ -1390,10 +1390,10 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           if(!rows.length)throw Error('No final standings recognized.');
           if(new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Duplicate overall placements in All division require review.');
           const mapped=rows.map(r=>{const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(r.name));return {...r,entry:matches.length===1?matches[0]:null};});
-          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
+          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.calculated?'<span class="muted">'+r.wins+'-'+r.losses+'-'+r.ties+' · '+r.points+' pts · OWP '+(r.owp*100).toFixed(2)+'% · OOWP '+(r.oowp*100).toFixed(2)+'%</span> ':'')+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
           if(mapped.some(r=>!r.entry)||new Set(mapped.map(r=>r.entry.id)).size!==mapped.length||mapped.length!==entries.length)throw Error('Roster mismatch. Review player names and ensure all players have final placements before completing.');
           finalPending={method:'tdf',tournamentId,rows:mapped.map(r=>({id:r.entry.id,standing:r.standing}))};
-          finalMsg(rows.length+' placements matched. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
+          finalMsg(rows.length+' overall placements matched. Existing decks will be preserved.'+(rows.some(r=>r.calculated)?' Calculated from Swiss results; review against TOM before saving. Outcome 8, if present, is treated as unplayed.':''));$('metaFinalApply').disabled=false;
         }catch(e){finalMsg(e.message,true);}
       };
       $('metaFinalFile').onchange=async()=>{
@@ -2852,10 +2852,12 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         if(round.getAttribute('type')!=='2')throw Error('All division includes non-Swiss rounds; export overall standings from TOM.');
         for(const m of round.querySelectorAll('matches > match')){
           const a=records.get(id(m.querySelector('player1')||m.querySelector('player'))),b=records.get(id(m.querySelector('player2'))),o=Number(m.getAttribute('outcome'));
-          if(!a||(!b&&o!==5)||![1,2,3,5].includes(o)||(b&&o===5))throw Error('Unrecognized or incomplete All division match result.');
+          // Outcome 8 is provisionally treated as an unplayed single-player record.
+          if(o===8&&a&&!b)continue;
+          if(!a||(!b&&o!==5)||![1,2,3,5].includes(o)||(b&&o===5))throw Error('Unsupported match outcome '+o+' in round '+round.getAttribute('number')+', table '+(m.querySelector('tablenumber')?.textContent||'unknown')+'.');
           if(o===5){a.points+=3;a.byes++;continue;}
           a.played++;b.played++;a.opponents.push(b);b.opponents.push(a);
-          if(o===1){a.points+=3;a.wins++;a.beaten.push(b);}else if(o===2){b.points+=3;b.wins++;b.beaten.push(a);}else{a.points++;b.points++;}
+          if(o===1){a.points+=3;a.wins++;a.beaten.push(b);}else if(o===2){b.points+=3;b.wins++;b.beaten.push(a);}else{a.points++;b.points++;a.ties=(a.ties||0)+1;b.ties=(b.ties||0)+1;}
         }
       }
       const rows=[...records.values()];
@@ -2871,7 +2873,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         if(j-i===2){const a=rows[i],b=rows[i+1];if(b.beaten.includes(a)&&!a.beaten.includes(b)){rows[i]=b;rows[i+1]=a;}}
         i=j;
       }
-      return rows.map((r,i)=>({name:r.name,standing:i+1}));
+      return rows.map((r,i)=>({name:r.name,standing:i+1,wins:r.wins+r.byes,losses:r.played-r.wins-(r.ties||0),ties:r.ties||0,points:r.points,owp:r.ow,oowp:r.oow,calculated:true}));
     }
 
     function parseMetaTdf(text, overall=false){
