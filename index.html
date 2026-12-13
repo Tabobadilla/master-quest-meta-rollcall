@@ -4027,7 +4027,19 @@ $('addPlayer').onclick = async () => {
       if(standingsSaving)return;
       const sels=[...document.querySelectorAll('.stand')], vals=sels.map(s=>s.value).filter(Boolean);
       if(vals.length!==entries.length) return showMsg('standingMsg','Assign a standing to every player.','bad');
-      if(new Set(vals).size!==vals.length) return showMsg('standingMsg','Each finishing position can only be used once.','bad');
+      if(new Set(vals).size!==vals.length){
+        const byStanding=new Map();
+        const namesById=new Map(entries.map(e=>[String(e.id),e.player_name]));
+        for(const s of sels){
+          if(!s.value)continue;
+          if(!byStanding.has(s.value))byStanding.set(s.value,[]);
+          byStanding.get(s.value).push(namesById.get(String(s.dataset.entry))||'Unnamed player');
+        }
+        const conflicts=[...byStanding.entries()].filter(([,names])=>names.length>1)
+          .sort(([a],[b])=>Number(a)-Number(b))
+          .map(([standing,names])=>'<strong>'+ordinal(Number(standing))+' place:</strong> '+names.map(name=>esc(name)).join(', '));
+        return showMsg('standingMsg','Each finishing position can only be used once. Resolve these duplicate standings:<br>'+conflicts.join('<br>'),'bad');
+      }
       standingsSaving=true;
       $('saveStandings').disabled=true;
       try{
