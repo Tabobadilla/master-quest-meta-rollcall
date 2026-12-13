@@ -3769,7 +3769,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       document.querySelectorAll('.check-in').forEach(b=>b.onclick=async()=>{ const e=entries.find(x=>x.id===b.dataset.id); if(!e) return; if(e.decklist_method==='none' && !confirm('This player has no decklist recorded. Check them in anyway?')) return; const {error}=await sb.from('entries').update({check_in_status:'checked_in',checked_in_at:new Date().toISOString()}).eq('id',b.dataset.id); if(error) return alert(error.message); await loadEntries(); });
       document.querySelectorAll('.undo-checkin').forEach(b=>b.onclick=async()=>{ const {error}=await sb.from('entries').update({check_in_status:'waiting',checked_in_at:null}).eq('id',b.dataset.id); if(error) return alert(error.message); await loadEntries(); });
 
-      $('standings').innerHTML = entries.length ? entries.map(e=>{ const m=opt(e.main_option_id),s=opt(e.support_option_id); let choices='<option value="">—</option>'; for(let i=1;i<=entries.length;i++) choices+='<option value="'+i+'" '+(e.standing===i?'selected':'')+'>'+ordinal(i)+'</option>'; return '<div class="player" style="display:grid;grid-template-columns:minmax(0,1fr) 92px repeat(3,70px);gap:8px"><div><div class="player-name-with-sprites">'+coreSpriteImg(m)+coreSpriteImg(s)+'<span class="name">'+esc(e.player_name)+'</span></div><div class="deck">'+(m?esc(m.name)+(s?' • '+esc(s.name):''):'<span class="pending-deck">Deck Pending</span>')+'</div></div><div><label>Standing</label><select class="stand" data-entry="'+e.id+'">'+choices+'</select></div><div><label>W</label><input class="result-win" data-entry="'+e.id+'" type="number" min="0" value="'+(e.wins||0)+'"></div><div><label>L</label><input class="result-loss" data-entry="'+e.id+'" type="number" min="0" value="'+(e.losses||0)+'"></div><div><label>T</label><input class="result-tie" data-entry="'+e.id+'" type="number" min="0" value="'+(e.ties||0)+'"></div></div>'; }).join('') : '<div class="muted">Add players first.</div>'; renderDiscord(); }
+      $('standings').innerHTML = entries.length ? entries.map(e=>{ const m=opt(e.main_option_id),s=opt(e.support_option_id); let choices='<option value="">—</option>'; for(let i=1;i<=entries.length;i++) choices+='<option value="'+i+'" '+(e.standing===i?'selected':'')+'>'+ordinal(i)+'</option>'; return '<div class="player" style="display:grid;grid-template-columns:minmax(0,1fr) 92px repeat(3,70px);gap:8px"><div><div class="player-name-with-sprites">'+coreSpriteImg(m)+coreSpriteImg(s)+'<span class="name">'+esc(e.player_name)+'</span></div><div class="deck">'+(m?esc(m.name)+(s?' • '+esc(s.name):''):'<span class="pending-deck">Deck Pending</span>')+'</div></div><div><label>Standing</label><select class="stand" data-entry="'+e.id+'">'+choices+'</select></div><div><label>W</label><input class="result-win" data-entry="'+e.id+'" type="number" min="0" value="'+(e.wins||0)+'"></div><div><label>L</label><input class="result-loss" data-entry="'+e.id+'" type="number" min="0" value="'+(e.losses||0)+'"></div><div><label>T</label><input class="result-tie" data-entry="'+e.id+'" type="number" min="0" value="'+(e.ties||0)+'"></div></div>'; }).join('') : '<div class="muted">Add players first.</div>'; sortManualStandings(); renderDiscord(); }
 
     
     window.__mqCloseEditPlayer=()=>{ $('editPlayerModal').classList.remove('open'); document.body.style.overflow=''; };
@@ -4020,8 +4020,31 @@ $('addPlayer').onclick = async () => {
 
     let standingsSaving=false;
     let standingsDirty=false;
+    function sortManualStandings(){
+      const list=$('standings');
+      if(!list)return;
+      const rows=Array.from(list.children).filter(row=>row.querySelector('select.stand'));
+      const rank=row=>{
+        const value=Number(row.querySelector('select.stand').value);
+        return Number.isInteger(value)&&value>0?value:Infinity;
+      };
+      const ordered=rows.slice().sort((a,b)=>{
+        const x=rank(a),y=rank(b);
+        return x===y?0:x<y?-1:1;
+      });
+      // Move the existing rows, never recreate inputs or reset unsaved records.
+      const focused=document.activeElement;
+      const restoreFocus=focused&&list.contains(focused);
+      for(let i=0;i<ordered.length;i++){
+        if(list.children[i]!==ordered[i])list.insertBefore(ordered[i],list.children[i]||null);
+      }
+      if(restoreFocus&&document.activeElement!==focused)focused.focus({preventScroll:true});
+    }
     $('standings').addEventListener('input',()=>{standingsDirty=true;});
-    $('standings').addEventListener('change',()=>{standingsDirty=true;});
+    $('standings').addEventListener('change',event=>{
+      standingsDirty=true;
+      if(!standingsSaving&&event.target.matches('select.stand'))sortManualStandings();
+    });
     $('saveStandings').onclick = async () => {
       showMsg('standingMsg','');
       if(standingsSaving)return;
