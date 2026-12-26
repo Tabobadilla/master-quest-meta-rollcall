@@ -1249,8 +1249,14 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         return '<div class="meta-deck-player" data-entry="'+esc(e.id)+'" style="padding:12px;border-top:1px solid #dce7e1"><b>'+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'<div class="row"><div class="field"><label>Main deck</label><select class="meta-main">'+choices(e.main_option_id,'Choose deck')+'</select></div><div class="field"><label>Support / variant</label><select class="meta-support">'+choices(e.support_option_id,'None')+'</select></div></div><button type="button" class="btn alt meta-save">Save Deck</button> <button type="button" class="btn alt meta-delete" style="color:#b42318;border:1px solid #e8b4af">Delete Player</button><div class="muted meta-save-status" role="status"></div></div>';
       };
       let html=pairs.map(p=>'<div class="tdf-import-card"><h3>Table '+esc(p.table_number||'BYE')+'</h3>'+player(p.player1_name)+player(p.player2_name)+'</div>').join('');
+      // Keep manually added / unseated players easy to work through: incomplete
+      // deck assignments first, completed assignments below, A–Z within each group.
       const remaining=entries.filter(e=>!assigned.has(e.id));
-      if(remaining.length)html+='<div class="tdf-import-card"><h3>Players without assigned tables</h3>'+remaining.map(e=>player(e.player_name)).join('')+'</div>';
+      const alphabetical=(a,b)=>a.player_name.localeCompare(b.player_name,undefined,{sensitivity:'base',numeric:true});
+      const pendingDecks=remaining.filter(e=>!e.main_option_id).sort(alphabetical);
+      const completedDecks=remaining.filter(e=>!!e.main_option_id).sort(alphabetical);
+      if(pendingDecks.length)html+='<div class="tdf-import-card"><h3>Needs Pokémon ('+pendingDecks.length+')</h3><p class="muted">Players without a main deck, sorted A–Z.</p>'+pendingDecks.map(e=>player(e.player_name)).join('')+'</div>';
+      if(completedDecks.length)html+='<div class="tdf-import-card"><h3>Pokémon Added ('+completedDecks.length+')</h3><p class="muted">Completed deck assignments, sorted A–Z.</p>'+completedDecks.map(e=>player(e.player_name)).join('')+'</div>';
       target.innerHTML=html||'<div class="muted">Import Round 1 or add players manually to begin assigning decks.</div>';
       $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
       enhanceMetaSpritePickers(target);
@@ -1294,6 +1300,8 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           status.textContent='Deck saved.';
           updateDeckReminder(row);updateMetaStepStatus();
           $('metaDeckProgress').textContent=entries.filter(e=>e.main_option_id).length+' / '+entries.length+' decks recorded';
+          // Re-group immediately so the next incomplete player remains easy to find.
+          renderMetaDeckTables();
         }catch(e){status.textContent=e.message;}finally{btn.disabled=false;}
       });
     }
