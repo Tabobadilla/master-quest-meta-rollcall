@@ -1002,7 +1002,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       <div id="libraryList" style="margin-top:14px"></div>
     </div>
 
-    <div id="deckOptionsMaster" class="hub-section"><h3>Pokémon Sprite & Emoji Gallery</h3><p class="muted">Manage the Pokémon shown in player dropdowns. Removing an option hides it from future selections but preserves existing player assignments.</p><input id="mqSpriteSearch" placeholder="Search Pokémon..." style="width:100%;margin:8px 0"><button id="mqSpriteRefresh" class="btn alt" type="button">Refresh Gallery</button><div id="mqSpriteGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0"></div><div id="mqSpriteStatus"></div><hr>
+    <div id="deckOptionsMaster" class="hub-section"><h3>Pokémon Sprite & Emoji Gallery</h3><p class="muted">Remove unused Pokémon permanently. Pokémon already used in tournaments can be archived to protect historical records. Archived Pokémon are hidden by default.</p><input id="mqSpriteSearch" placeholder="Search Pokémon..." style="width:100%;margin:8px 0"><button id="mqSpriteRefresh" class="btn alt" type="button">Refresh Gallery</button><label style="display:inline-flex;align-items:center;gap:7px;margin-left:12px"><input id="mqShowArchived" type="checkbox" style="width:auto;min-height:0">Show archived</label><div id="mqSpriteGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0"></div><div id="mqSpriteStatus"></div><hr>
       <h3 style="margin-top:0">Deck / Card Options</h3>
       <div class="muted">Add new options or edit an existing Pokémon/card's Discord emoji code and Sprite URL.</div>
 
@@ -4626,13 +4626,14 @@ $('addPlayer').onclick = async () => {
     }
     function mqRenderSpriteGallery(){
       const q=String($('mqSpriteSearch')?.value||'').toLowerCase();
-      const rows=mqSpriteRows.filter(o=>o.name.toLowerCase().includes(q));
+      const includeArchived=!!$('mqShowArchived')?.checked;
+      const rows=mqSpriteRows.filter(o=>(includeArchived||o.active)&&o.name.toLowerCase().includes(q));
       $('mqSpriteGallery').innerHTML=rows.map(o=>{
         const url=coreSpriteUrl(o);
         return '<div style="border:1px solid #dce7e0;border-radius:12px;padding:12px;text-align:center;opacity:'+(o.active?'1':'.5')+'">'+
         '<img src="'+esc(url)+'" alt="'+esc(o.name)+'" loading="lazy" style="width:72px;height:72px;object-fit:contain" onerror="this.style.visibility=\'hidden\'">'+
         '<div style="font-weight:800;margin:7px 0">'+esc(o.name)+'</div><div class="muted">'+(o.active?'Active':'Hidden')+'</div>'+
-        '<div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="btn alt" style="width:auto" data-mq-edit="'+o.id+'">Edit</button><button class="btn '+(o.active?'danger':'alt')+'" style="width:auto" data-mq-toggle="'+o.id+'">'+(o.active?'Remove':'Restore')+'</button></div></div>';
+        '<div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="btn alt" style="width:auto" data-mq-edit="'+o.id+'">Edit</button><button class="btn '+(o.active?'danger':'alt')+'" style="width:auto" data-mq-toggle="'+o.id+'">'+(o.active?'Delete':'Restore')+'</button>'+(o.active?'':'<button class="btn danger" style="width:auto" data-mq-delete="'+o.id+'">Delete</button>')+'</div></div>';
       }).join('')||'<p class="muted">No matches.</p>';
       $('mqSpriteGallery').querySelectorAll('[data-mq-edit]').forEach(b=>b.onclick=()=>{
         const o=mqSpriteRows.find(x=>x.id===b.dataset.mqEdit);
@@ -4645,16 +4646,59 @@ $('addPlayer').onclick = async () => {
         refreshSpritePreview();
         $('optionName').scrollIntoView({behavior:'smooth',block:'center'});
       });
+      // Deleting a Pokémon that is in use would violate reference constraints.
+      // Keep old assignments intact; provide an archive fallback instead.
+      const deleteSpriteOption=async(o,button)=>{
+        if(!o||!confirm('Permanently delete "'+o.name+'"? This cannot be undone.'))return;
+        button.disabled=true;
+        try{
+          const {data,error}=await sb.from('deck_options').delete().eq('id',o.id).select('id');
+          if(error){
+            if(error.code==='23503'){
+              if(!o.active)throw Error('This Pokémon is still used by tournament entries or archetype profiles. It cannot be permanently deleted without changing those records.');
+              if(!confirm('"'+o.name+'" is used by existing tournament records or archetype profiles. Permanently deleting it would break those references. Archive it instead and remove it from the gallery and new selections?'))return;
+              const archived=await sb.from('deck_options').update({active:false}).eq('id',o.id).select('id');
+              if(archived.error)throw archived.error;
+              if(archived.data?.length!==1)throw Error('Archive not confirmed. Check permissions.');
+              await loadOptions();
+              await mqLoadSpriteGallery();
+              window.dispatchEvent(new Event('mq-pokemon-library-updated'));
+              return showMsg('mqSpriteStatus',o.name+' archived (still linked to historical records). Hidden from the gallery and future selections.','good');
+            }
+            throw error;
+          }
+          if(data?.length!==1)throw Error('Deletion was not confirmed. Check your permissions.');
+          await loadOptions();
+          await mqLoadSpriteGallery();
+          window.dispatchEvent(new Event('mq-pokemon-library-updated'));
+          showMsg('mqSpriteStatus',o.name+' permanently deleted from the Pokémon library.','good');
+        }catch(err){showMsg('mqSpriteStatus',err.message||'Could not delete Pokémon.','bad');}
+        finally{button.disabled=false;}
+      };
       $('mqSpriteGallery').querySelectorAll('[data-mq-toggle]').forEach(b=>b.onclick=async()=>{
-        const o=mqSpriteRows.find(x=>x.id===b.dataset.mqToggle);
-        if(!o||!confirm((o.active?'Remove ':'Restore ')+o.name+'?'))return;
+        const o=mqSpriteRows.find(x=>String(x.id)===b.dataset.mqToggle);
+        if(!o)return;
+        if(o.active)return deleteSpriteOption(o,b);
+        if(!confirm('Restore '+o.name+' to the Pokémon library?'))return;
         b.disabled=true;
-        const {error}=await sb.from('deck_options').update({active:!o.active}).eq('id',o.id);
-        if(error)showMsg('mqSpriteStatus',error.message,'bad');
-        else{await loadOptions();await mqLoadSpriteGallery();window.dispatchEvent(new Event('mq-pokemon-library-updated'));showMsg('mqSpriteStatus',o.name+(o.active?' hidden from new selections.':' restored.'),'good');}
+        try{
+          const {data,error}=await sb.from('deck_options').update({active:true}).eq('id',o.id).select('id');
+          if(error)throw error;
+          if(data?.length!==1)throw Error('Restore was not confirmed.');
+          await loadOptions();
+          await mqLoadSpriteGallery();
+          window.dispatchEvent(new Event('mq-pokemon-library-updated'));
+          showMsg('mqSpriteStatus',o.name+' restored.','good');
+        }catch(err){showMsg('mqSpriteStatus',err.message||'Could not restore Pokémon.','bad');}
+        finally{b.disabled=false;}
+      });
+      $('mqSpriteGallery').querySelectorAll('[data-mq-delete]').forEach(b=>b.onclick=()=>{
+        const o=mqSpriteRows.find(x=>String(x.id)===b.dataset.mqDelete);
+        return deleteSpriteOption(o,b);
       });
     }
     if($('mqSpriteSearch'))$('mqSpriteSearch').oninput=mqRenderSpriteGallery;
+    if($('mqShowArchived'))$('mqShowArchived').onchange=mqRenderSpriteGallery;
     if($('mqSpriteRefresh'))$('mqSpriteRefresh').onclick=mqLoadSpriteGallery;
     function populateOptionEditor(){
       if(!$('editOptionSelect')) return;
