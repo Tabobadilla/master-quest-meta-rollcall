@@ -1002,7 +1002,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       <div id="libraryList" style="margin-top:14px"></div>
     </div>
 
-    <div id="deckOptionsMaster" class="hub-section"><h3>Pokémon Sprite & Emoji Gallery</h3><p class="muted">Remove unused Pokémon permanently. Pokémon already used in tournaments can be archived to protect historical records. Archived Pokémon are hidden by default.</p><input id="mqSpriteSearch" placeholder="Search Pokémon..." style="width:100%;margin:8px 0"><button id="mqSpriteRefresh" class="btn alt" type="button">Refresh Gallery</button><label style="display:inline-flex;align-items:center;gap:7px;margin-left:12px"><input id="mqShowArchived" type="checkbox" style="width:auto;min-height:0">Show archived</label><div id="mqSpriteGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0"></div><div id="mqSpriteStatus"></div><hr>
+    <div id="deckOptionsMaster" class="hub-section"><h3>Pokémon Sprite & Emoji Gallery</h3><p class="muted">Remove unused Pokémon permanently. Pokémon already used in tournaments can be archived to protect historical records. Archived Pokémon are hidden by default.</p><input id="mqSpriteSearch" placeholder="Search Pokémon..." style="width:100%;margin:8px 0"><button id="mqSpriteRefresh" class="btn alt" type="button">Refresh Gallery</button><label style="display:inline-flex;align-items:center;gap:7px;margin-left:12px"><input id="mqShowArchived" type="checkbox" style="width:auto;min-height:0">Show archived</label><div id="mqSpriteGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0"></div><div id="mqSpriteGalleryCount" class="muted" role="status"></div><button id="mqSpriteLoadMore" class="btn alt hidden" type="button" style="width:100%;margin:10px 0">Show More Pokémon</button><div id="mqSpriteStatus"></div><hr>
       <h3 style="margin-top:0">Deck / Card Options</h3>
       <div class="muted">Add new options or edit an existing Pokémon/card's Discord emoji code and Sprite URL.</div>
 
@@ -2849,7 +2849,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
     if($('printDecklist')) $('printDecklist').onclick = printActiveDecklist;
     if($('markDeckVerified')) $('markDeckVerified').onclick = verifyActiveDecklist;
 
-    async function loadOptions(){
+    async function loadOptions(refreshGallery=true){
       showMsg('optionMsg','');
 
       const {data,error}=await sb.rpc('list_public_deck_options');
@@ -2868,7 +2868,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       renderOptions();
       populateOptionEditor();
 
-      if(currentRole==='owner'){fillLibraryOptionMenus();mqLoadSpriteGallery();}
+      if(currentRole==='owner'){fillLibraryOptionMenus();if(refreshGallery)await mqLoadSpriteGallery();}
     }
 
     function renderOptions(){ $('mainOption').innerHTML='<option value="">Choose Main...</option>'+options.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join(''); $('supportOption').innerHTML='<option value="">None</option>'+options.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join(''); }
@@ -4617,6 +4617,8 @@ $('addPlayer').onclick = async () => {
     $('copyDiscord').onclick = async () => { await navigator.clipboard.writeText($('discordText').textContent); $('copyDiscord').textContent='Copied!'; setTimeout(()=>$('copyDiscord').textContent='Copy Discord Code',1000); };
 
     let mqSpriteRows=[];
+    const mqSpritePageSize=42;
+    let mqSpriteVisibleCount=mqSpritePageSize;
     async function mqLoadSpriteGallery(){
       if(currentRole!=='owner')return;
       const {data,error}=await sb.from('deck_options').select('id,name,discord_emoji_code,sprite_url,active').order('name');
@@ -4628,7 +4630,10 @@ $('addPlayer').onclick = async () => {
       const q=String($('mqSpriteSearch')?.value||'').toLowerCase();
       const includeArchived=!!$('mqShowArchived')?.checked;
       const rows=mqSpriteRows.filter(o=>(includeArchived||o.active)&&o.name.toLowerCase().includes(q));
-      $('mqSpriteGallery').innerHTML=rows.map(o=>{
+      const visibleRows=rows.slice(0,mqSpriteVisibleCount);
+      if($('mqSpriteGalleryCount'))$('mqSpriteGalleryCount').textContent=visibleRows.length+' of '+rows.length+' Pokémon displayed';
+      if($('mqSpriteLoadMore'))$('mqSpriteLoadMore').classList.toggle('hidden',visibleRows.length>=rows.length);
+      $('mqSpriteGallery').innerHTML=visibleRows.map(o=>{
         const url=coreSpriteUrl(o);
         return '<div style="border:1px solid #dce7e0;border-radius:12px;padding:12px;text-align:center;opacity:'+(o.active?'1':'.5')+'">'+
         '<img src="'+esc(url)+'" alt="'+esc(o.name)+'" loading="lazy" style="width:72px;height:72px;object-fit:contain" onerror="this.style.visibility=\'hidden\'">'+
@@ -4697,8 +4702,9 @@ $('addPlayer').onclick = async () => {
         return deleteSpriteOption(o,b);
       });
     }
-    if($('mqSpriteSearch'))$('mqSpriteSearch').oninput=mqRenderSpriteGallery;
-    if($('mqShowArchived'))$('mqShowArchived').onchange=mqRenderSpriteGallery;
+    if($('mqSpriteSearch'))$('mqSpriteSearch').oninput=()=>{mqSpriteVisibleCount=mqSpritePageSize;mqRenderSpriteGallery();};
+    if($('mqShowArchived'))$('mqShowArchived').onchange=()=>{mqSpriteVisibleCount=mqSpritePageSize;mqRenderSpriteGallery();};
+    if($('mqSpriteLoadMore'))$('mqSpriteLoadMore').onclick=()=>{mqSpriteVisibleCount+=mqSpritePageSize;mqRenderSpriteGallery();};
     if($('mqSpriteRefresh'))$('mqSpriteRefresh').onclick=mqLoadSpriteGallery;
     function populateOptionEditor(){
       if(!$('editOptionSelect')) return;
@@ -4737,20 +4743,29 @@ $('addPlayer').onclick = async () => {
 
       if(!name) return showMsg('optionMsg','Enter a Pokémon/card name.','bad');
 
-      let error;
-      if(editId){
-        ({error}=await sb.from('deck_options').update({name,discord_emoji_code,sprite_url}).eq('id',editId));
-      }else{
-        ({error}=await sb.from('deck_options').insert({
-          name,discord_emoji_code,sprite_url,active:true,kind:'main',option_type:'card_or_pokemon'
-        }));
-      }
-
-      if(error) return showMsg('optionMsg',error.message,'bad');
-
-      await loadOptions();
-      clearOptionEditor();
-      showMsg('optionMsg',editId?'Option updated.':'Option added.','good');
+      const saveButton=$('addOption');
+      if(saveButton.disabled)return;
+      saveButton.disabled=true;
+      try{
+        // Return just the saved record; do not reload and rerender the entire gallery.
+        const fields='id,name,discord_emoji_code,sprite_url,active';
+        const response=editId
+          ?await sb.from('deck_options').update({name,discord_emoji_code,sprite_url}).eq('id',editId).select(fields).single()
+          :await sb.from('deck_options').insert({name,discord_emoji_code,sprite_url,active:true,kind:'main',option_type:'card_or_pokemon'}).select(fields).single();
+        if(response.error)throw response.error;
+        if(!response.data)throw Error('The saved Pokémon could not be confirmed.');
+        // Refresh dropdown choices without making a second gallery query.
+        await loadOptions(false);
+        const saved=response.data;
+        const index=mqSpriteRows.findIndex(o=>String(o.id)===String(saved.id));
+        if(index>=0)mqSpriteRows[index]=saved;
+        else mqSpriteRows.push(saved);
+        mqSpriteRows.sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
+        mqRenderSpriteGallery();
+        clearOptionEditor();
+        showMsg('optionMsg',editId?'Option updated.':'Option added.','good');
+      }catch(err){showMsg('optionMsg',err.message||'Could not save Pokémon.','bad');}
+      finally{saveButton.disabled=false;}
     };
 
     async function renderProDashboard(){
