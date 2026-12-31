@@ -1235,14 +1235,15 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const name=String(row.dataset.playerName||'').toLocaleLowerCase();
         const match=!query||name.includes(query);
         row.hidden=!match;
+        row.style.display=match?(isFinal?'flex':''):'none';
         if(match)shown++;
       }
       if(!isFinal){
         for(const group of container.querySelectorAll('.tdf-import-card')){
           // Hide empty table/group cards when searching for one player.
           const playerRows=[...group.querySelectorAll('.meta-deck-player')];
-          if(query)group.hidden=!playerRows.some(row=>!row.hidden);
-          else group.hidden=false;
+          group.hidden=!!query&&!playerRows.some(row=>!row.hidden);
+          group.style.display=group.hidden?'none':'';
         }
       }
       if(status)status.textContent=query?shown+' of '+rows.length+' players shown':'';
