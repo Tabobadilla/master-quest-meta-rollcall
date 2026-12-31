@@ -4863,9 +4863,9 @@ function decorateRosterSprites(){
       const deckEl = row.querySelector('.deck');
       if(!nameEl || !deckEl) return;
 
-      // Remove old decoration before rebuilding.
-      const old = row.querySelector('.mq-roster-icon-strip');
-      if(old) old.remove();
+      // Existing cards are already decorated; removing and recreating icons
+      // would trigger another MutationObserver cycle indefinitely.
+      if(row.querySelector('.mq-roster-icon-strip')) return;
 
       const parts = deckEl.textContent.split('•').map(x=>x.trim()).filter(Boolean);
       if(!parts.length) return;
@@ -4905,8 +4905,16 @@ function decorateRosterSprites(){
   }
 }
 
-const rosterObserver = new MutationObserver(() => {
-  setTimeout(decorateRosterSprites, 0);
+// React only when a NEW player card arrives. Changes inside existing
+// cards and changes in the library must not retrigger roster decoration.
+let rosterDecorationQueued=false;
+const rosterObserver = new MutationObserver(mutations => {
+  const hasNewPlayers=mutations.some(m=>[...m.addedNodes].some(node=>
+    node.nodeType===1&&(node.matches?.('.player')||node.querySelector?.('.player'))
+  ));
+  if(!hasNewPlayers||rosterDecorationQueued)return;
+  rosterDecorationQueued=true;
+  setTimeout(()=>{rosterDecorationQueued=false;decorateRosterSprites();},0);
 });
 rosterObserver.observe(document.body, {childList:true, subtree:true});
 
