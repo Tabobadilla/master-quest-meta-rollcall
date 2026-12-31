@@ -2331,7 +2331,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 
     $('hubRefreshAll').onclick=()=>loadMasterHub();
     let hubRefreshBusy=false;
-    setInterval(async()=>{if(currentRole!=='owner'||document.hidden||hubRefreshBusy)return;const tab=document.querySelector('[data-admin-tab="hub"].on');if(!tab)return;hubRefreshBusy=true;try{await loadMasterHub();}finally{hubRefreshBusy=false;}},15000);
+    setInterval(async()=>{if(currentRole!=='owner'||document.hidden||hubRefreshBusy)return;const tab=document.querySelector('[data-admin-tab="hub"].on');if(!tab)return;const library=$('hubLibraryPane');if(library&&!library.classList.contains('hidden'))return;const focused=document.activeElement;if(focused&&focused.matches('input,textarea,select,[contenteditable="true"]'))return;hubRefreshBusy=true;try{await loadMasterHub();}finally{hubRefreshBusy=false;}},15000);
     async function loadMasterHub(){
       if(currentRole!=='owner') return;
 
@@ -2814,7 +2814,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       if(view==='played') await loadRibbonTournaments();
       if(view==='professors'){ await loadProfessorDirectory(); await loadOwnerStores(); }
       if(view==='professors'){ await loadProfessorDirectory(); await loadOwnerStores(); }
-      if(view==='library'){ await loadMetaLibrary(); fillLibraryOptionMenus(); populateOptionEditor(); }
+      if(view==='library'){ await loadMetaLibrary(); }
     });
 
     if($('hubDateRange')) $('hubDateRange').onchange=renderMasterHub;
@@ -4800,7 +4800,7 @@ $('addPlayer').onclick = async () => {
       b.classList.add('on'); 
       ['dashboard','entry','pairings','standings','judge','discord'].forEach(t=>{ const el=$(t+'Tab'); if(el) el.classList.add('hidden'); }); if($('addedPlayersCard')) $('addedPlayersCard').classList.add('hidden'); 
       if($('hubTab')) $('hubTab').classList.toggle('hidden', b.dataset.adminTab!=='hub'); 
-      if(b.dataset.adminTab==='hub'){ await loadMasterHub(); await loadMetaLibrary(); fillLibraryOptionMenus(); populateOptionEditor(); await loadRibbonTournaments(); } 
+      if(b.dataset.adminTab==='hub'){ const library=$('hubLibraryPane'); if(library&&!library.classList.contains('hidden')){ await loadMetaLibrary(); } else { await loadMasterHub(); await loadRibbonTournaments(); } } 
     });
 
     if($('judgeLookup')) $('judgeLookup').oninput=renderJudgeLookup;
