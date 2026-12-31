@@ -1273,7 +1273,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(name));
         if(matches.length!==1)return '<div>'+esc(name)+' — player match requires review</div>';
         const e=matches[0];assigned.add(e.id);
-        return '<div class="meta-deck-player" data-player-name="'+esc(e.player_name)+'" data-entry="'+esc(e.id)+'" style="padding:12px;border-top:1px solid #dce7e1"><b>'+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'<div class="row"><div class="field"><label>Main deck</label><select class="meta-main">'+choices(e.main_option_id,'Choose deck')+'</select></div><div class="field"><label>Support / variant</label><select class="meta-support">'+choices(e.support_option_id,'None')+'</select></div></div><button type="button" class="btn alt meta-save">Save Deck</button> <button type="button" class="btn alt meta-delete" style="color:#b42318;border:1px solid #e8b4af">Delete Player</button><div class="muted meta-save-status" role="status"></div></div>';
+        return '<div class="meta-deck-player" data-player-name="'+esc(e.player_name)+'" data-entry="'+esc(e.id)+'" style="padding:12px;border-top:1px solid #dce7e1"><b>'+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'<div class="row"><div class="field"><label>Main deck</label><select class="meta-main">'+choices(e.main_option_id,'Choose deck')+'</select></div><div class="field"><label>Support / variant</label><select class="meta-support">'+choices(e.support_option_id,'None')+'</select></div></div><button type="button" class="btn alt meta-save">Save Deck</button> <button type="button" class="btn alt meta-edit-name">Edit Name</button> <button type="button" class="btn alt meta-delete" style="color:#b42318;border:1px solid #e8b4af">Delete Player</button><div class="muted meta-save-status" role="status"></div></div>';
       };
       let html=pairs.map(p=>'<div class="tdf-import-card"><h3>Table '+esc(p.table_number||'BYE')+'</h3>'+player(p.player1_name)+player(p.player2_name)+'</div>').join('');
       // Keep manually added / unseated players easy to work through: incomplete
@@ -1298,6 +1298,52 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         const note=document.createElement('div');note.className='meta-unsaved-note';note.hidden=true;note.setAttribute('role','status');note.style.cssText='margin-top:8px;color:#92400e;font-size:13px;font-weight:700';note.textContent='⚠ Deck changes are not saved. Please click Save Deck.';
         row.querySelector('.meta-save-status').before(note);
         row.addEventListener('change',event=>{if(event.target.matches('.meta-main,.meta-support')){row.querySelector('.meta-save-status').textContent='';updateDeckReminder(row);}});
+      });
+      target.querySelectorAll('.meta-edit-name').forEach(btn=>btn.onclick=async()=>{
+        const row=btn.closest('.meta-deck-player'),status=row.querySelector('.meta-save-status');
+        const e=entries.find(x=>String(x.id)===row.dataset.entry);
+        if(!e||!['owner','professor'].includes(currentRole)||currentTournament?.id!==tournamentId||currentTournament?.workspace_mode!=='meta')return status.textContent='Tournament changed. Reopen Round 1.';
+        const current=String(e.player_name||'');
+        // Use an inline editor so names can be corrected without losing the assigned deck.
+        const existing=row.querySelector('.meta-name-editor');
+        if(existing){existing.querySelector('input')?.focus();return;}
+        const editor=document.createElement('div');
+        editor.className='meta-name-editor';
+        editor.style.cssText='display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:10px 0';
+        const field=document.createElement('label');
+        field.textContent='Player name';
+        field.style.cssText='flex:1;min-width:180px;font-weight:600';
+        const input=document.createElement('input');
+        input.type='text';input.value=current;input.maxLength=160;input.setAttribute('aria-label','Edit name for '+current);
+        input.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:4px';
+        field.append(input);
+        const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='Save Name';
+        const cancel=document.createElement('button');cancel.type='button';cancel.className='btn alt';cancel.textContent='Cancel';
+        editor.append(field,save,cancel);btn.before(editor);input.focus();input.select();
+        cancel.onclick=()=>{editor.remove();status.textContent='';};
+        input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click();}else if(event.key==='Escape'){cancel.click();}};
+        save.onclick=async()=>{
+          const name=input.value.replace(/\s+/g,' ').trim();
+          if(!name)return status.textContent='Enter a player name.';
+          if(name.length>160)return status.textContent='Player name is too long.';
+          if(entries.some(other=>String(other.id)!==String(e.id)&&tdfNormalizeName(other.player_name)===tdfNormalizeName(name)))return status.textContent='Another player already has that name. Use a distinct name.';
+          if(name===current){editor.remove();status.textContent='Name unchanged.';return;}
+          const oldMain=String(e.main_option_id||''),oldSupport=String(e.support_option_id||'');
+          if(row.querySelector('.meta-main').value!==oldMain||row.querySelector('.meta-support').value!==oldSupport){
+            return status.textContent='Save your deck changes or revert them before renaming this player.';
+          }
+          if(currentTournament?.id!==tournamentId||currentTournament?.workspace_mode!=='meta')return status.textContent='Tournament changed. Reopen Round 1.';
+          save.disabled=true;cancel.disabled=true;
+          try{
+            const {data,error}=await sb.from('entries').update({player_name:name}).eq('id',e.id).eq('tournament_id',tournamentId).select('id,player_name');
+            if(error)throw error;
+            if(data?.length!==1)throw Error('Name not updated. Check your permissions.');
+            e.player_name=name;
+            await loadEntries();
+            renderMetaDeckTables();
+            metaNotice('metaRoundMessage','Player name changed from '+current+' to '+name+'. Existing deck and placement were kept.');
+          }catch(err){status.textContent=err.message||'Could not edit player name.';save.disabled=false;cancel.disabled=false;}
+        };
       });
       target.querySelectorAll('.meta-delete').forEach(btn=>btn.onclick=async()=>{
         const row=btn.closest('.meta-deck-player'),status=row.querySelector('.meta-save-status');
