@@ -629,7 +629,7 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
 <section id="metaWorkflowCard" class="card hidden">
 <h2 style="margin:0 0 8px">Meta Tracker</h2><p class="muted">Create your tournament, track decks by table, then upload final standings.</p>
 <div class="row"><button class="btn alt" type="button" id="metaStepCreate">1. Create Tournament<span id="metaStepCreateStatus" class="status-badge" style="display:table;margin:5px auto 0">Pending</span></button><button class="btn alt" type="button" id="metaStepRound">2. Round 1 &amp; Decks<span style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px"><span id="metaStepRoundStatus" class="status-badge">Pending</span><span id="metaStepRoundCount" class="muted" style="font-size:11px"></span></span></button><button class="btn alt" type="button" id="metaStepFinal">3. Final Standings<span id="metaStepFinalStatus" class="status-badge" style="display:table;margin:5px auto 0">Pending</span></button></div>
-<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><div class="tdf-import-card"><h3>Add Player Manually</h3><p class="muted">No TDF required. Add players and their deck assignments directly.</p><div class="row"><div class="field"><label for="metaManualName">Player Name</label><input id="metaManualName" list="metaSavedPlayerSuggestions" autocomplete="off" placeholder="Start typing a returning player..."><datalist id="metaSavedPlayerSuggestions"></datalist></div></div><div class="row" id="metaManualDecks"><div class="field"><label for="metaManualMain">Main Deck</label><select id="metaManualMain" class="meta-main"></select></div><div class="field"><label for="metaManualSupport">Support / Variant</label><select id="metaManualSupport" class="meta-support"></select></div></div><button id="metaManualAdd" type="button" class="btn full">Add Player</button><div id="metaManualStatus" role="status"></div></div><h3>Deck assignments by table</h3><div class="field"><label for="metaDeckPlayerSearch">Search Player</label><input id="metaDeckPlayerSearch" type="search" autocomplete="off" placeholder="Search player name..."><div id="metaDeckSearchStatus" class="muted" role="status"></div></div><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file"><div class="row"><button id="metaFinalApply" class="btn full" style="grid-column:1/-1" disabled>Save &amp; Complete Tournament</button></div><div id="metaFinalSaveNote" role="status" style="margin:8px 0;color:#92400e;font-weight:700;font-size:13px">Final standings are not saved yet. Please click Save &amp; Complete Tournament to save them.</div><div id="metaFinalMessage" role="status"></div><div id="metaFinalRows"></div><div class="tdf-import-card"><h3>Manual Final Standings</h3><p class="muted">Enter overall ranks from TOM All divisions. Every player needs a unique placement.</p><div class="field"><label for="metaFinalPlayerSearch">Search Player</label><input id="metaFinalPlayerSearch" type="search" autocomplete="off" placeholder="Search player name..."><div id="metaFinalSearchStatus" class="muted" role="status"></div></div><div id="metaManualFinalRows"></div><button id="metaManualFinalPreview" type="button" class="btn alt full">Save Standings</button></div></div><div class="muted" style="margin-top:10px">Meta Tracker — internal table assignments and final placements.</div>
+<div id="metaRoundPanel" class="hidden" style="margin-top:16px"><label>Round 1 TDF</label><input id="metaRoundFile" type="file"><div class="row"><button id="metaRoundPreview" class="btn alt">Preview Players &amp; Tables</button><button id="metaRoundApply" class="btn" disabled>Import Round 1</button></div><div id="metaRoundMessage" role="status"></div><div id="metaRoundRows"></div><div class="tdf-import-card"><h3>Add Player Manually</h3><p class="muted">No TDF required. Add players and their deck assignments directly.</p><div class="row"><div class="field"><label for="metaManualName">Player Name</label><input id="metaManualName" list="metaSavedPlayerSuggestions" autocomplete="off" placeholder="Start typing a returning player..."><datalist id="metaSavedPlayerSuggestions"></datalist></div></div><div class="row" id="metaManualDecks"><div class="field"><label for="metaManualMain">Main Deck</label><select id="metaManualMain" class="meta-main"></select></div><div class="field"><label for="metaManualSupport">Support / Variant</label><select id="metaManualSupport" class="meta-support"></select></div></div><button id="metaManualAdd" type="button" class="btn full">Add Player</button><div id="metaManualStatus" role="status"></div></div><h3>Deck assignments by table</h3><div class="field"><label for="metaDeckPlayerSearch">Search Player</label><input id="metaDeckPlayerSearch" type="search" autocomplete="off" placeholder="Search player name..."><div id="metaDeckSearchStatus" class="muted" role="status"></div></div><div id="metaDeckProgress" class="muted"></div><div id="metaDeckTables"></div></div><div id="metaFinalPanel" class="hidden" style="margin-top:16px"><h3>Final Standings</h3><label>Final TDF</label><input id="metaFinalFile" type="file"><div class="row"><button id="metaFinalApply" class="btn full" style="grid-column:1/-1" disabled>Save &amp; Complete Tournament</button></div><div id="metaFinalSaveNote" role="status" style="margin:8px 0;color:#92400e;font-weight:700;font-size:13px">Final standings are not saved yet. Please click Save &amp; Complete Tournament to save them.</div><div id="metaFinalMessage" role="status"></div><div id="metaFinalIssues" aria-live="polite"></div><div id="metaFinalRows"></div><div class="tdf-import-card"><h3>Manual Final Standings</h3><p class="muted">Enter overall ranks from TOM All divisions. Every player needs a unique placement.</p><div class="field"><label for="metaFinalPlayerSearch">Search Player</label><input id="metaFinalPlayerSearch" type="search" autocomplete="off" placeholder="Search player name..."><div id="metaFinalSearchStatus" class="muted" role="status"></div></div><div id="metaManualFinalRows"></div><button id="metaManualFinalPreview" type="button" class="btn alt full">Save Standings</button></div></div><div class="muted" style="margin-top:10px">Meta Tracker — internal table assignments and final placements.</div>
 </section>
 <section id="dashboardTab" class="card hidden"><div id="proOverview"></div><div id="proStatusGrid" class="pro-status-grid"></div></section><section id="entryTab" class="card">
         <div class="head"><div><h3 style="margin:0">Add Player</h3><div class="muted">Only the player name is required. Deck can be added later with Edit.</div></div><span id="playerCount" class="pill">0 Players</span></div>
@@ -1496,8 +1496,35 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
       const finalMsg=(t,error=false)=>{metaNotice('metaFinalMessage',t,error);$('metaFinalSaveNote').hidden=!error&&t==='Final standings saved. Tournament completed.';};
       updateMetaStepStatus();
       $('metaStepFinal').onclick=()=>{$('metaRoundPanel').classList.add('hidden');$('metaFinalPanel').classList.remove('hidden');renderMetaManualFinal();};
+      const showFinalIssues=(groups,summary)=>{
+        const target=$('metaFinalIssues');
+        if(!target)return;
+        target.replaceChildren();
+        const valid=groups.filter(g=>g.items.length);
+        if(!valid.length)return;
+        const panel=document.createElement('div');
+        panel.style.cssText='border:2px solid #dc2626;border-radius:12px;padding:14px;margin:12px 0;background:#fff7f7;color:#742525;';
+        const heading=document.createElement('strong');heading.textContent='Players requiring correction';heading.style.cssText='display:block;font-size:17px;margin-bottom:6px;';
+        const description=document.createElement('p');description.textContent=summary;description.style.cssText='margin:0 0 10px;font-size:14px';
+        panel.append(heading,description);
+        for(const group of valid){
+          const section=document.createElement('div');section.style.cssText='border-top:1px solid #ebc3c3;padding:10px 0;';
+          const title=document.createElement('strong');title.textContent=group.title+' ('+group.items.length+')';
+          const help=document.createElement('p');help.textContent=group.help;help.style.cssText='margin:5px 0 8px;font-size:13px;';
+          const list=document.createElement('ul');list.style.cssText='padding-left:21px;margin:0;overflow-wrap:anywhere;';
+          for(const item of group.items){const li=document.createElement('li');li.textContent=item;li.style.marginBottom='5px';list.append(li);}
+          section.append(title,help,list);panel.append(section);
+        }
+        target.append(panel);
+      };
+      const clearFinalIssues=()=>{$('metaFinalIssues')?.replaceChildren();};
+      const finalRankDuplicates=rows=>{
+        const places=new Map();
+        for(const r of rows){if(!places.has(r.standing))places.set(r.standing,[]);places.get(r.standing).push(r.name);}
+        return [...places].filter(([,names])=>names.length>1).map(([rank,names])=>'Place '+rank+': '+names.join(' / '));
+      };
       const importMetaFinalTdf=async()=>{
-        finalPending=null;$('metaFinalApply').disabled=true;$('metaFinalRows').innerHTML='';
+        finalPending=null;$('metaFinalApply').disabled=true;$('metaFinalRows').innerHTML='';clearFinalIssues();
         try{
           if(currentTournament?.workspace_mode!=='meta')throw Error('Select a Meta Tracker tournament first.');
           const tournamentId=currentTournament.id;
@@ -1505,10 +1532,35 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
           if(currentTournament?.id!==tournamentId)throw Error('Tournament changed. Preview again.');
           const rows=data.standings.slice().sort((a,b)=>a.standing-b.standing);
           if(!rows.length)throw Error('No final standings recognized.');
-          if(new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Duplicate overall placements in All division require review.');
-          const mapped=rows.map(r=>{const matches=entries.filter(e=>tdfNormalizeName(e.player_name)===tdfNormalizeName(r.name));return {...r,entry:matches.length===1?matches[0]:null};});
-          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Unmatched')+'</div>').join('');
-          if(mapped.some(r=>!r.entry)||new Set(mapped.map(r=>r.entry.id)).size!==mapped.length||mapped.length!==entries.filter(e=>!data.excludedNames.some(n=>tdfNormalizeName(n)===tdfNormalizeName(e.player_name))).length)throw Error('Roster mismatch. Review player names and ensure all players have final placements before completing.');
+          const roster=entries.filter(e=>!data.excludedNames.some(n=>tdfNormalizeName(n)===tdfNormalizeName(e.player_name)));
+          const byName=new Map();
+          for(const e of roster){const k=tdfNormalizeName(e.player_name);if(!byName.has(k))byName.set(k,[]);byName.get(k).push(e);}
+          const mapped=rows.map(row=>{
+            const matches=byName.get(tdfNormalizeName(row.name))||[];
+            return {...row,entry:matches.length===1?matches[0]:null,matchCount:matches.length};
+          });
+          const missing=roster.filter(e=>!mapped.some(r=>r.entry?.id===e.id)).map(e=>e.player_name);
+          const notInRoster=mapped.filter(r=>r.matchCount===0).map(r=>'Place '+r.standing+': '+r.name);
+          const ambiguous=mapped.filter(r=>r.matchCount>1).map(r=>'Place '+r.standing+': '+r.name+' — '+r.matchCount+' matching roster players');
+          const ranks=finalRankDuplicates(mapped);
+          const byId=new Map();for(const r of mapped){if(!r.entry)continue;const id=r.entry.id;if(!byId.has(id))byId.set(id,[]);byId.get(id).push(r.standing);}
+          const repeated=[...byId].filter(([,placements])=>placements.length>1).map(([id,places])=>(roster.find(e=>e.id===id)?.player_name||id)+' — places '+places.join(', '));
+          const rankSet=new Set(rows.map(r=>r.standing));const skipped=Array.from({length:roster.length},(_,i)=>i+1).filter(rank=>!rankSet.has(rank)).map(String);
+          const extra=rows.filter(r=>!Number.isInteger(r.standing)||r.standing<1||r.standing>roster.length).map(r=>r.name+' — place '+r.standing+' (expected 1–'+roster.length+')');
+          $('metaFinalRows').innerHTML=mapped.map(r=>'<div class="tdf-row"><b>'+esc(r.standing)+' — '+esc(r.name)+'</b> '+(r.entry?coreSpriteImg(opt(r.entry.main_option_id))+coreSpriteImg(opt(r.entry.support_option_id)):' — Needs review')+'</div>').join('');
+          const issues=[
+            {title:'Players in Tournex missing from the TDF',items:missing,help:'These players have no matched final placement. Check the names in Tournex and the imported file.'},
+            {title:'Names in the TDF not found in Tournex',items:notInRoster,help:'Rename the Tournex player to match the TDF, or correct the name in the file.'},
+            {title:'Ambiguous player names',items:ambiguous,help:'Multiple Tournex players share this name. Rename them so each player is unique.'},
+            {title:'Duplicate placements',items:ranks,help:'These TDF players have the same final rank. Each player needs a unique place.'},
+            {title:'Same roster player appears more than once',items:repeated,help:'The TDF assigns multiple results to one player. Check the names in the file.'},
+            {title:'Missing placement numbers',items:skipped,help:'These rank numbers are absent from the uploaded standings.'},
+            {title:'Out-of-range placements',items:extra,help:'Final rank must be between 1 and the number of tournament players.'}
+          ];
+          if(issues.some(g=>g.items.length)||mapped.length!==roster.length){
+            showFinalIssues(issues,'Tournex has '+roster.length+' eligible players; this file contains '+rows.length+' placements. Correct the listed differences and upload again. Nothing has been saved.');
+            return finalMsg('The final standings cannot be completed. See the specific player names and placements listed below.',true);
+          }
           finalPending={method:'tdf',tournamentId,rows:mapped.map(r=>({id:r.entry.id,standing:r.standing}))};
           finalMsg(rows.length+' overall placements matched. Existing decks will be preserved.'+(rows.some(r=>r.calculated)?' Review calculated placements before saving.':''));$('metaFinalApply').disabled=false;
         }catch(e){finalMsg(e.message,true);}
@@ -1518,14 +1570,27 @@ html,body,body *,button,input,select,textarea,option,table,th,td,pre,code,[conte
         input.disabled=true;
         try{finalMsg('Importing final standings…');await importMetaFinalTdf();}finally{input.disabled=false;input.value='';}
       };
-      $('metaManualFinalRows').oninput=()=>{finalPending=null;$('metaFinalApply').disabled=true;finalMsg('Preview manual standings before completing.');};
+      $('metaManualFinalRows').oninput=()=>{finalPending=null;$('metaFinalApply').disabled=true;clearFinalIssues();finalMsg('Preview manual standings before completing.');};
       $('metaManualFinalPreview').onclick=()=>{
         finalPending=null;$('metaFinalApply').disabled=true;$('metaFinalRows').innerHTML='';
         try{
           if(currentTournament?.workspace_mode!=='meta'||!entries.length)throw Error('Select a tournament with players first.');
           const inputs=[...$('metaManualFinalRows').querySelectorAll('input[data-entry]')];
           const rows=inputs.map(el=>({id:el.dataset.entry,standing:Number(el.value)}));
-          if($('metaManualFinalRows').dataset.tournament!==String(currentTournament.id)||rows.length!==entries.length||rows.some(r=>!entries.some(e=>String(e.id)===r.id)||!Number.isInteger(r.standing)||r.standing<1||r.standing>entries.length)||new Set(rows.map(r=>r.id)).size!==rows.length||new Set(rows.map(r=>r.standing)).size!==rows.length)throw Error('Assign every player a unique overall rank from 1 to '+entries.length+'.');
+          const manualMissing=rows.filter(r=>!Number.isInteger(r.standing)||r.standing<1||r.standing>entries.length).map(r=>(entries.find(e=>String(e.id)===r.id)?.player_name||'Unknown player')+' — '+(r.standing===0?'No rank assigned':'Invalid rank '+r.standing));
+          const manualRanks=new Map();
+          for(const r of rows){if(!Number.isInteger(r.standing)||r.standing<1)continue;if(!manualRanks.has(r.standing))manualRanks.set(r.standing,[]);manualRanks.get(r.standing).push(entries.find(e=>String(e.id)===r.id)?.player_name||r.id);}
+          const duplicateRanks=[...manualRanks].filter(([,names])=>names.length>1).map(([rank,names])=>'Place '+rank+': '+names.join(' / '));
+          const manualSkipped=Array.from({length:entries.length},(_,i)=>i+1).filter(n=>!manualRanks.has(n)).map(String);
+          if($('metaManualFinalRows').dataset.tournament!==String(currentTournament.id)||rows.length!==entries.length||manualMissing.length||duplicateRanks.length||manualSkipped.length||new Set(rows.map(r=>r.id)).size!==rows.length){
+            showFinalIssues([
+              {title:'Players without a valid rank',items:manualMissing,help:'Enter a rank between 1 and '+entries.length+' for each named player.'},
+              {title:'Players sharing the same rank',items:duplicateRanks,help:'Change one of the listed players so ranks are unique.'},
+              {title:'Missing placement numbers',items:manualSkipped,help:'These ranks have not been assigned.'}
+            ],'Review the manual standings below. Nothing has been saved.');
+            throw Error('Manual standings need corrections. See the exact players and ranks listed below.');
+          }
+          clearFinalIssues();
           rows.sort((a,b)=>a.standing-b.standing);
           $('metaFinalRows').innerHTML=rows.map(r=>{const e=entries.find(e=>String(e.id)===r.id);return '<div class="tdf-row"><b>'+r.standing+' — '+esc(e.player_name)+'</b> '+coreSpriteImg(opt(e.main_option_id))+coreSpriteImg(opt(e.support_option_id))+'</div>';}).join('');
           finalPending={method:'manual',tournamentId:currentTournament.id,rows};finalMsg('Manual standings ready. Existing decks will be preserved.');$('metaFinalApply').disabled=false;
